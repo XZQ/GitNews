@@ -48,11 +48,16 @@ if ([string]::IsNullOrWhiteSpace($BaseRef)) {
 }
 
 if (-not [string]::IsNullOrWhiteSpace($BaseRef) -and $BaseRef -notmatch '^0+$') {
-  & git -C $rootPath rev-parse --verify "$BaseRef^{commit}" *> $null
-  if ($LASTEXITCODE -ne 0) {
-    throw "Dart format base ref is unavailable: $BaseRef"
+  # An unavailable base (e.g. after a force-push rewrites history) degrades to
+  # the working-tree/staged checks below instead of failing a legitimate push.
+  $previousPreference = $ErrorActionPreference
+  $ErrorActionPreference = 'SilentlyContinue'
+  & git -C $rootPath rev-parse --verify "$BaseRef^{commit}" | Out-Null
+  $baseAvailable = ($LASTEXITCODE -eq 0)
+  $ErrorActionPreference = $previousPreference
+  if ($baseAvailable) {
+    Add-DartPaths -Candidates (Invoke-GitPathQuery -Arguments @('diff', '--name-only', '--diff-filter=ACMR', "$BaseRef...HEAD", '--', 'lib', 'test'))
   }
-  Add-DartPaths -Candidates (Invoke-GitPathQuery -Arguments @('diff', '--name-only', '--diff-filter=ACMR', "$BaseRef...HEAD", '--', 'lib', 'test'))
 }
 
 Add-DartPaths -Candidates (Invoke-GitPathQuery -Arguments @('diff', '--name-only', '--diff-filter=ACMR', '--', 'lib', 'test'))

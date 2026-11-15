@@ -32,10 +32,18 @@ try {
   if ($process.HasExited) {
     throw "Application exited after window close; tray keep-alive is not active"
   }
-  Write-Output "Tray smoke test passed. ProcessId=$($process.Id) remained alive after window close."
+  # Process alive is not enough: the window must actually be hidden. A failed
+  # hide() leaves the window visible while the process lives, which must fail.
+  # .NET MainWindowHandle returns 0 for a hidden window.
+  if ($process.MainWindowHandle -ne 0) {
+    throw "Main window is still visible after close; hide-to-tray did not take effect"
+  }
+  Write-Output "Tray smoke test passed. ProcessId=$($process.Id) remained alive with its window hidden after close."
 }
 finally {
   if (-not $process.HasExited) {
-    Stop-Process -Id $process.Id -Force
+    # The process may exit between the check and the kill; tolerate that so a
+    # finally-block error does not mask the test result.
+    Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
   }
 }

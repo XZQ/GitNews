@@ -42,7 +42,7 @@ Suite 分层如下：
 
 | Suite | 用途 | 内容 |
 |---|---|---|
-| `docs` | 文档或非运行时代码 | `git diff --check`、本地 Markdown 链接 |
+| `docs` | 文档或非运行时代码 | 空白检查（工作区 + 暂存 + CI base 区间）、本地 Markdown 链接 |
 | `quick` | 日常 Flutter 快速反馈 | `docs`、改动 Dart 文件格式、仓库可移植性、静态分析 |
 | `flutter` | Flutter 完整门禁 | `quick`、`lib/test` 全量格式、全量测试 |
 | `ci-windows` | 无交互 Windows CI | `windows-build` 的完整质量边界 |

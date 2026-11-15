@@ -259,7 +259,16 @@ function Stop-HarnessProcessTree {
   if ($PSVersionTable.PSVersion.Major -ge 7) {
     $Process.Kill($true)
   } elseif ($Platform -eq 'windows') {
-    & taskkill.exe /PID $Process.Id /T /F *> $null
+    # Under PS 5.1 EAP=Stop turns native stderr into a terminating error; a
+    # cleanup failure must not mask the timeout result. ASCII-only comment: this
+    # script has no BOM and PS 5.1 reads it as the system ANSI codepage.
+    $previousPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'SilentlyContinue'
+    try {
+      & taskkill.exe /PID $Process.Id /T /F | Out-Null
+    } finally {
+      $ErrorActionPreference = $previousPreference
+    }
   } else {
     $Process.Kill()
   }
@@ -302,7 +311,9 @@ function Invoke-HarnessProcess {
   $timedOut = -not $process.WaitForExit($TimeoutSeconds * 1000)
   if ($timedOut) {
     Stop-HarnessProcessTree -Process $process -Platform $Platform
-    $process.WaitForExit()
+    # Bound the cleanup wait; if the kill did not take effect we must not hang
+    # forever. The step is still reported as timed out (124).
+    $null = $process.WaitForExit(5000)
   }
 
   $stdout = $stdoutTask.GetAwaiter().GetResult()
@@ -321,13 +332,22 @@ function Invoke-HarnessProcess {
 function Get-GitContext {
   param([Parameter(Mandatory = $true)][string]$RepositoryRoot)
 
-  $branch = (& git -C $RepositoryRoot rev-parse --abbrev-ref HEAD 2>$null)
-  $commit = (& git -C $RepositoryRoot rev-parse HEAD 2>$null)
-  $dirtyLines = @(& git -C $RepositoryRoot status --porcelain 2>$null)
+  # Under PS 5.1 EAP=Stop turns git stderr warnings (e.g. CRLF notices) into a
+  # terminating error, failing an otherwise-green run at the summary stage.
+  # Collect context in a child scope with SilentlyContinue so the caller's EAP
+  # is untouched. Keep this script ASCII-only: it has no BOM and PS 5.1 reads it
+  # as the system ANSI codepage.
+  $context = & {
+    $ErrorActionPreference = 'SilentlyContinue'
+    $branch = (& git -C $RepositoryRoot rev-parse --abbrev-ref HEAD)
+    $commit = (& git -C $RepositoryRoot rev-parse HEAD)
+    $dirtyLines = @(& git -C $RepositoryRoot status --porcelain)
+    [ordered]@{ branch = $branch; commit = $commit; dirty = ($dirtyLines.Count -gt 0) }
+  }
   return [ordered]@{
-    branch = if ($branch) { [string]$branch } else { $null }
-    commit = if ($commit) { [string]$commit } else { $null }
-    dirty = $dirtyLines.Count -gt 0
+    branch = if ($context.branch) { [string]$context.branch } else { $null }
+    commit = if ($context.commit) { [string]$context.commit } else { $null }
+    dirty = [bool]$context.dirty
   }
 }
 

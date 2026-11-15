@@ -91,12 +91,11 @@
   },
   "steps": {
     "repo.diff-check": {
-      "description": "Reject whitespace errors in the current diff.",
-      "kind": "process",
-      "command": "git",
+      "description": "Reject whitespace errors in the working tree, staged changes, and the CI base range.",
+      "kind": "powershell",
+      "script": "tools/check_diff_whitespace.ps1",
       "arguments": [
-        "diff",
-        "--check"
+        "."
       ],
       "workingDirectory": ".",
       "timeoutSeconds": 120
