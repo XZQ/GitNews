@@ -10,7 +10,6 @@ import '../../../core/shared/local_content_controller.dart';
 import '../../../core/storage/storage_providers.dart';
 import '../data/github_monitor_config.dart';
 import '../data/github_monitor_repository.dart';
-import '../data/local_monitor_repository.dart';
 import '../data/monitor_observation_dao.dart';
 import '../domain/entities.dart';
 import '../domain/monitor_repository.dart';
@@ -60,11 +59,6 @@ String _monitorCacheKey(List<String> repos) {
   return 'monitor:github:user_$hash';
 }
 
-// 兼容测试 override 与本地兜底。
-final localMonitorRepositoryProvider = Provider<MonitorRepository>((ref) {
-  return const LocalMonitorRepository();
-});
-
 final monitorDigestResultProvider = AsyncNotifierProvider<MonitorDigestNotifier, DataResult<MonitorDigest>>(MonitorDigestNotifier.new);
 
 final monitorRefreshInProgressProvider = Provider<bool>((ref) => ref.watch(monitorDigestResultProvider).isLoading);
@@ -110,10 +104,6 @@ final visibleMonitorDigestProvider = FutureProvider<MonitorDigest>((ref) async {
   final digest = await ref.watch(monitorDigestProvider.future);
   final events = await ref.watch(monitorAlertEventsProvider.future);
   return applyMonitorAlertEvents(digest, events, ref.watch(monitorAlertClockProvider)());
-});
-
-final monitorFreshnessProvider = Provider<AsyncValue<DataFreshness>>((ref) {
-  return ref.watch(monitorDigestResultProvider).whenData((result) => result.freshness);
 });
 
 // 仓库监控顶部搜索关键词。空字符串表示不过滤当前监控数据。

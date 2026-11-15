@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/domain/repo_entity.dart';
 import '../../../../core/i18n/app_localizations.dart';
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/providers/app_search_query_provider.dart';
@@ -100,28 +99,6 @@ class RepoDetailRelatedReposCard extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-/* 
-*信息标签胶囊:用于相关仓库 / 话题等小标签。
-*/
-class RepoPill extends StatelessWidget {
-  const RepoPill({required this.text, required this.color, super.key});
-
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.pill)),
-      child: Text(
-        text,
-        style: AppTypography.labelSmall.copyWith(color: color, fontWeight: FontWeight.w600),
       ),
     );
   }

@@ -6,7 +6,6 @@ import '../../../core/github/rate_limit_gate.dart';
 import '../../../core/preferences/github_token_controller.dart';
 import '../../../core/storage/storage_providers.dart';
 import '../data/github_repo_detail_repository.dart';
-import '../data/local_repo_detail_repository.dart';
 import '../domain/repo_detail_repository.dart';
 
 final repoDetailRepositoryProvider = Provider<RepoDetailRepository>((ref) {
@@ -24,14 +23,6 @@ final repoDetailRepositoryProvider = Provider<RepoDetailRepository>((ref) {
   );
 });
 
-final localRepoDetailRepositoryProvider = Provider<RepoDetailRepository>((ref) {
-  return const LocalRepoDetailRepository();
-});
-
 final repoDetailResultProvider = FutureProvider.family<DataResult<RepoDetailDigest>, String>((ref, fullName) {
   return ref.watch(repoDetailRepositoryProvider).getDetail(fullName);
-});
-
-final repoDetailDigestProvider = FutureProvider.family<RepoDetailDigest, String>((ref, fullName) async {
-  return (await ref.watch(repoDetailResultProvider(fullName).future)).data;
 });

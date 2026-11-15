@@ -2,45 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 
-/* 
-*AI资讯 品牌标识。
-*- [mark]: 仅图标(用于左上角、登录)
-*- [wordmark]: 纯文字标(图标右侧)
-*- [compact] / [full]: 横排组合,带可选文字
-*/
-class AppLogo extends StatelessWidget {
-  const AppLogo({this.size = 32, this.showText = true, this.brightness, super.key});
-
-  final double size;
-  final bool showText;
-
-  // null 表示跟随系统(从 [Theme.of] 推断)。
-  final Brightness? brightness;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = brightness == Brightness.dark || (brightness == null && Theme.of(context).brightness == Brightness.dark);
-    final l10n = AppLocalizations.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        LogoMark(size: size),
-        if (showText) ...[
-          SizedBox(width: size * 0.32),
-          Text(
-            l10n.tr('app.name'),
-            style: TextStyle(fontSize: size * 0.5, fontWeight: FontWeight.w700, letterSpacing: 0.2, color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight, height: 1.0),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/* 
+/*
 *自绘品牌图标:深色情报雷达 + 趋势轨迹 + 星标节点。
 */
 class LogoMark extends StatelessWidget {

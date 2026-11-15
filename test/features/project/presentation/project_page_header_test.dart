@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:github_news/core/domain/data_freshness.dart';
 import 'package:github_news/core/i18n/app_localizations.dart';
-import 'package:github_news/features/project/application/project_providers.dart';
 import 'package:github_news/features/project/presentation/widgets/project_page_header.dart';
 import 'package:github_news/shared/widgets/data_provenance_badge.dart';
 
@@ -17,9 +15,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [projectFreshnessProvider.overrideWithValue(const AsyncData<DataFreshness>(DataFreshness.seed))],
-        child: const MaterialApp(
+      const ProviderScope(
+        child: MaterialApp(
           locale: Locale('zh', 'CN'),
           localizationsDelegates: [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate, GlobalWidgetsLocalizations.delegate],
           supportedLocales: AppLocalizations.supportedLocales,

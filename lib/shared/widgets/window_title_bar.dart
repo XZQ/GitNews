@@ -172,15 +172,3 @@ class _WindowButtonState extends State<_WindowButton> {
     );
   }
 }
-
-/* 
-*顶部 32px 之外的拖动热区占位,保持 hit-test 行为稳定。
-*/
-class DragRegionSpacer extends StatelessWidget {
-  const DragRegionSpacer({this.height = 32, super.key});
-
-  final double height;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(height: height);
-}

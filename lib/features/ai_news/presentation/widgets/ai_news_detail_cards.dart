@@ -5,70 +5,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../domain/ai_news_item.dart';
-import 'ai_news_detail_section_title.dart';
 import 'ai_news_detail_tokens.dart';
-
-/*
-*原文或译文卡片。
-*/
-class AiNewsDetailLanguageCard extends StatelessWidget {
-  const AiNewsDetailLanguageCard({required this.icon, required this.title, required this.body, this.tinted = false, this.onOpenOriginal, super.key});
-
-  // 语种图标。
-  final IconData icon;
-
-  // 区块标题。
-  final String title;
-
-  // 正文内容。
-  final String body;
-
-  // 是否使用品牌色浅底。
-  final bool tinted;
-
-  // 原文跳转操作,只在提供时展示。
-  final VoidCallback? onOpenOriginal;
-
-  @override
-  /* 构建双语阅读卡片。 */
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final background = tinted ? colors.primary.withValues(alpha: Theme.of(context).brightness == Brightness.light ? 0.08 : 0.05) : colors.surface;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AiNewsDetailSectionTitle(icon: icon, title: title),
-        const SizedBox(height: AppSpacing.sm),
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          decoration: BoxDecoration(
-            color: background,
-            border: Border.all(color: tinted ? colors.primary.withValues(alpha: 0.28) : colors.outlineVariant.withValues(alpha: 0.62)),
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(body, style: AppTypography.bodyLarge.copyWith(color: colors.onSurface, height: 1.72)),
-              if (onOpenOriginal != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: onOpenOriginal,
-                    iconAlignment: IconAlignment.end,
-                    icon: const Icon(Icons.chevron_right_rounded, size: 18),
-                    label: Text(AppLocalizations.of(context).tr('ai_news.detail.view_original')),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
 
 /*
 *详情页的原始来源入口。

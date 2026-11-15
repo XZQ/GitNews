@@ -6,9 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 
-export 'mini_charts.dart';
-
-/* 
+/*
 *折线 / 面积图(Star 趋势),支持双系列(当前 vs 昨日)。
 */
 class StarTrendChart extends StatelessWidget {

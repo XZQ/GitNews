@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:github_news/core/domain/data_freshness.dart';
 import 'package:github_news/core/i18n/app_localizations.dart';
 import 'package:github_news/features/monitor/application/monitor_providers.dart';
 import 'package:github_news/features/monitor/domain/entities.dart';
@@ -21,7 +20,7 @@ void main() {
     const stats = MonitorStats(monitoredCount: 0, monitoredDelta: 0, unreadAlertCount: 0, unreadAlertDelta: 0, triggeredTodayCount: 0, triggeredTodayDelta: 0, totalAlertCount: 0, totalAlertDelta: 0);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [monitorFreshnessProvider.overrideWithValue(const AsyncData<DataFreshness>(DataFreshness.live)), monitorRefreshInProgressProvider.overrideWithValue(false)],
+        overrides: [monitorRefreshInProgressProvider.overrideWithValue(false)],
         child: const MaterialApp(
           locale: Locale('zh', 'CN'),
           localizationsDelegates: [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate, GlobalWidgetsLocalizations.delegate],

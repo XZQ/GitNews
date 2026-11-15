@@ -12,7 +12,6 @@ import '../../../core/storage/storage_providers.dart';
 import '../data/cached_trending_data_source.dart';
 import '../data/github_trending_data_source.dart';
 import '../data/local_trending_data_source.dart';
-import '../data/local_trending_repository.dart';
 import '../data/trending_cache_dao.dart';
 import '../data/trending_data_source.dart';
 import '../data/trending_repository_impl.dart';
@@ -80,11 +79,6 @@ final trendingRepositoryProvider = Provider<TrendingRepository>((ref) {
   return TrendingRepositoryImpl(dataSource: ref.watch(trendingDataSourceProvider));
 });
 
-// 兼容旧测试/外部 override 的本地仓库实例。
-final localTrendingRepositoryProvider = Provider<TrendingRepository>((ref) {
-  return const LocalTrendingRepository();
-});
-
 final trendingDigestResultProvider = FutureProvider<DataResult<TrendingDigest>>((ref) {
   final query = ref.watch(trendingQueryProvider);
   return ref.watch(trendingRepositoryProvider).getDigest(query: query);
@@ -102,10 +96,6 @@ final trendingHomeDigestResultProvider = FutureProvider<DataResult<TrendingDiges
 
 final trendingHomeDigestProvider = FutureProvider<TrendingDigest>((ref) async {
   return (await ref.watch(trendingHomeDigestResultProvider.future)).data;
-});
-
-final trendingFreshnessProvider = Provider<AsyncValue<DataFreshness>>((ref) {
-  return ref.watch(trendingDigestResultProvider).whenData((result) => result.freshness);
 });
 
 // 顶部搜索框关键词。空字符串表示不过滤当前热榜结果。

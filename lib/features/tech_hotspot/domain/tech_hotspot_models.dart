@@ -3,12 +3,7 @@ library;
 
 import '../../../core/domain/data_freshness.dart';
 
-/* 
-*AI/技术栈分类:用于 [TechHotspotPage] 的趋势筛选。
-*/
-enum TechStack { all, ai, frontend, backend, cloud, data, mobile, rust, security }
-
-/* 
+/*
 *编程语言排行条目。
 */
 class LanguageStat {

@@ -45,15 +45,6 @@ final discoverSkillsFreshnessProvider = StateProvider<DataFreshness>((ref) => Da
 final discoverOfficialFreshnessProvider = StateProvider<DataFreshness>((ref) => DataFreshness.seed);
 final discoverPeopleFreshnessProvider = StateProvider<DataFreshness>((ref) => DataFreshness.seed);
 
-final discoverFreshnessProvider = Provider<DataFreshness>((ref) {
-  return switch (ref.watch(discoverSegmentProvider)) {
-    'skills' => ref.watch(discoverSkillsFreshnessProvider),
-    'official' => ref.watch(discoverOfficialFreshnessProvider),
-    'people' => ref.watch(discoverPeopleFreshnessProvider),
-    _ => ref.watch(discoverReposFreshnessProvider),
-  };
-});
-
 final trendingReposNotifierProvider = AsyncNotifierProvider.autoDispose<TrendingReposNotifier, List<RepoEntity>>(TrendingReposNotifier.new);
 
 final agentSkillsNotifierProvider = AsyncNotifierProvider.autoDispose<AgentSkillsNotifier, List<SkillEntity>>(AgentSkillsNotifier.new);
@@ -98,12 +89,6 @@ final filteredPeopleProfilesProvider = FutureProvider.autoDispose<List<DiscoverP
     return profiles;
   }
   return profiles.where((p) => _profileText(p).contains(query)).toList();
-});
-
-// 移动端「官方内容」把官方组织与知名人士合并成一个发现入口。
-final filteredFeaturedProfilesProvider = FutureProvider.autoDispose<List<DiscoverProfileEntity>>((ref) async {
-  final groups = await Future.wait<List<DiscoverProfileEntity>>([ref.watch(filteredOfficialProfilesProvider.future), ref.watch(filteredPeopleProfilesProvider.future)]);
-  return [...groups[0], ...groups[1]];
 });
 
 String _repoText(RepoEntity r) => '${r.fullName} ${r.description} ${r.language}'.toLowerCase();

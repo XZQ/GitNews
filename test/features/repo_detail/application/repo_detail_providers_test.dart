@@ -11,7 +11,7 @@ import 'package:mocktail/mocktail.dart';
 class _MockRepoDetailRepository extends Mock implements RepoDetailRepository {}
 
 void main() {
-  group('repoDetailDigestProvider', () {
+  group('repoDetailResultProvider', () {
     test('local detail result is explicitly marked as seed data', () async {
       final container = ProviderContainer(overrides: [repoDetailRepositoryProvider.overrideWithValue(const LocalRepoDetailRepository())]);
       addTearDown(container.dispose);
@@ -26,7 +26,7 @@ void main() {
       final container = ProviderContainer(overrides: [repoDetailRepositoryProvider.overrideWithValue(const LocalRepoDetailRepository())]);
       addTearDown(container.dispose);
 
-      final digest = await container.read(repoDetailDigestProvider('denoland/deno').future);
+      final digest = (await container.read(repoDetailResultProvider('denoland/deno').future)).data;
 
       expect(digest.repo.fullName, 'denoland/deno');
       expect(digest.contributors, isNotEmpty);
@@ -42,7 +42,7 @@ void main() {
       final container = ProviderContainer(overrides: [repoDetailRepositoryProvider.overrideWithValue(repo)]);
       addTearDown(container.dispose);
 
-      expect(() => container.read(repoDetailDigestProvider('foo/bar').future), throwsA(isA<StateError>()));
+      expect(() => container.read(repoDetailResultProvider('foo/bar').future), throwsA(isA<StateError>()));
     });
 
     test('family should return distinct digests per argument', () async {
@@ -66,8 +66,8 @@ void main() {
       final container = ProviderContainer(overrides: [repoDetailRepositoryProvider.overrideWithValue(repo)]);
       addTearDown(container.dispose);
 
-      final a = await container.read(repoDetailDigestProvider(repoA.fullName).future);
-      final b = await container.read(repoDetailDigestProvider(repoB.fullName).future);
+      final a = (await container.read(repoDetailResultProvider(repoA.fullName).future)).data;
+      final b = (await container.read(repoDetailResultProvider(repoB.fullName).future)).data;
 
       expect(a.repo.fullName, repoA.fullName);
       expect(b.repo.fullName, repoB.fullName);

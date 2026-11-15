@@ -24,10 +24,6 @@ final projectDigestProvider = FutureProvider<ProjectDigest>((ref) async {
   return (await ref.watch(projectDigestResultProvider.future)).data;
 });
 
-final projectFreshnessProvider = Provider<AsyncValue<DataFreshness>>((ref) {
-  return ref.watch(projectDigestResultProvider).whenData((result) => result.freshness);
-});
-
 // 应用本地搜索后的深度报告摘要。
 final filteredProjectDigestProvider = FutureProvider<ProjectDigest>((ref) async {
   final query = ref.watch(projectSearchQueryProvider);
