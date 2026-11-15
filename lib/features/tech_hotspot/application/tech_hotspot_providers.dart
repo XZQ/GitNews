@@ -7,7 +7,6 @@ import '../../../core/github/rate_limit_gate.dart';
 import '../../../core/preferences/github_token_controller.dart';
 import '../../../core/storage/storage_providers.dart';
 import '../data/github_tech_hotspot_repository.dart';
-import '../data/local_tech_hotspot_repository.dart';
 import '../data/tech_hotspot_history_dao.dart';
 import '../domain/tech_hotspot_models.dart';
 import '../domain/tech_hotspot_repository.dart';
@@ -30,18 +29,12 @@ final techHotspotRepositoryProvider = Provider<TechHotspotRepository>((ref) {
   );
 });
 
-final localTechHotspotRepositoryProvider = Provider<TechHotspotRepository>((ref) => const LocalTechHotspotRepository());
-
 final techHotspotDigestResultProvider = FutureProvider<DataResult<TechHotspotDigest>>((ref) {
   return ref.watch(techHotspotRepositoryProvider).getDigest();
 });
 
 final techHotspotDigestProvider = FutureProvider<TechHotspotDigest>((ref) async {
   return (await ref.watch(techHotspotDigestResultProvider.future)).data;
-});
-
-final techHotspotFreshnessProvider = Provider<AsyncValue<DataFreshness>>((ref) {
-  return ref.watch(techHotspotDigestResultProvider).whenData((result) => result.freshness);
 });
 
 // AI 雷达顶部搜索关键词。空字符串表示不过滤当前本地雷达数据。
