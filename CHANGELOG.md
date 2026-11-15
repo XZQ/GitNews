@@ -6,6 +6,7 @@
 
 ### Added
 
+- 全项目清扫(2026-11-15,详见 `docs/plans/exec/2026-11-15-project-sweep.md`):Harness 空白检查新增 `tools/check_diff_whitespace.ps1`,覆盖工作区 + 暂存 + CI base 区间(原先 `git diff --check` 在干净 checkout 上是空操作,漏报提交引入的空白错误)。
 - 深度审查整改(2026-11-11,详见 `docs/plans/exec/2026-11-11-deep-review-remediation.md`):报告页头新增二级页菜单(探索/活动速览/发现推荐/Star 增长趋势),热榜页头新增语言趋势入口,五个已实现但不可达的页面恢复导航。
 - 「链接打开方式」偏好真正生效:资讯原文与仓库活动按偏好走应用内 WebView 或系统浏览器(新增共享 `openContentLink`);认证流仍固定系统浏览器。
 - 首页预览卡与移动总览雷达话题趋势补齐错误态与重试(共享 `PreviewErrorRow`),失败不再显示与空数据不可区分的空白或永久骨架。
@@ -21,6 +22,9 @@
 
 ### Changed
 
+- 全项目清扫(2026-11-15):AI 资讯分类标签、「已关注」、深度报告指标 delta、桌面仓库表分类兜底、MaterialApp 窗口标题等硬编码文案接入 i18n(分类展示统一走 `tr(labelKey)`,中文 label 仅留作搜索索引);监控告警改在 SQL 层过滤归档行,首页近期告警预览 capped 为 5 条(未读计数与全部已读仍作用全量)。
+- Harness 兼容 Windows PowerShell 5.1:脚本保持 ASCII-only(无 BOM 时按系统 ANSI 读取,中文注释会损坏解析),git/taskkill 的 stderr 不再把全绿运行翻成假失败,超时清理改限时等待;CI job 超时上调(flutter-windows 45→60、server-linux 20→30 分钟);`setup_android_env.ps1` 去除硬编码机器路径,改从参数/环境变量/默认位置推导。
+- 移除未使用的 `cupertino_icons` 依赖;服务端 `pyproject.toml` 显式声明直接依赖 `pydantic`(原先靠 fastapi 传递引入)。
 - 深度审查整改(2026-11-11):发现页白名单结果按 kind 落盘共享 TTL,新鲜缓存命中零远端请求(原先每次串行 10 个条件请求),部分失败回退过期白名单并整体标陈旧;热榜同键并发请求合并,刷新链路加 `force` 参数。
 - 快照缓存 payload 与 meta(+ETag/校验器)同事务写入,`CacheMetaDao` 改单条 UPSERT;启动清理联动删除孤儿 payload,豁免观测历史用户数据键,保留仅存 ETag/失败标记的占位行;仓库/主题观测历史按 key 串行化。
 - 服务端 master key 要求 ≥16 字符并拒绝 `.env.example` 占位值;sync payload 64KiB / push payload 1MiB 上限;gharchive 小时重 ingest 原子化并设下载/解压硬上限(超限 413);`/health` 不再泄露数据库路径。
@@ -40,12 +44,16 @@
 
 ### Removed
 
+- 深度核实(2026-11-15):删除中窗口总览的伪造指标 widget(`home_tablet_metrics_row.dart`/`home_today_stack.dart`)与产生 demo 数据的死归档 `home_chart_models.dart`(及其测试)、孤儿 `DemoData.generateStarTrend`;删除 177 个零引用 i18n key(zh/en 同步,985→808,独立脚本+抽查核实);删除死 provider `discoverFreshnessProvider`/`monitorFreshnessProvider`/`projectFreshnessProvider`/`trendingFreshnessProvider`/`repoDetailDigestProvider`(后者测试改测 live provider);删除孤儿资产 `detail_memory_sync_hero.png`(1.3MB)。
+- 全项目清扫(2026-11-15)死代码清理:零引用 widget `AppLogo`/`MiniBars`/`Sparkline`(整文件 `mini_charts.dart`)/`ProfileCollectListCard`/`ProfileMonitorListCard`/`ProfileSettingsListCard`/`AiNewsDetailLanguageCard`/`DragRegionSpacer`/`HomeLegendDot`/`RepoPill`、死枚举 `TechStack`,以及 6 个零引用 provider(`localMonitorRepositoryProvider`/`localRepoDetailRepositoryProvider`/`localTechHotspotRepositoryProvider`/`localTrendingRepositoryProvider`/`techHotspotFreshnessProvider`/`filteredFeaturedProfilesProvider`);删除自声明可删的跳转桩 `design-qa.md`。
 - 删除零生产者的 `discoverRefreshTickProvider` 死触发器(刷新按钮直接调 `refresh()`);删除设计稿已移除、仅被测试保活的 `HomeMobileRadarTopicList` 及其私有 helper 与对应测试片段。
 - 删除未使用的演示告警数据(`DemoData.alerts`、`DemoAlertFixture` 与 `alertSeverity*` 常量)及其 mapper,`core/demo_data_mappers.dart` 因此不再依赖 monitor 的 domain。
-- 删除全仓库零引用的死代码:`ai_news_grouping.dart`、`core/di/feature_providers.dart`(同时消除 7 条 `core → features` 依赖)、`core/platform/platform_extensions.dart`、`app/home/widgets/home_alerts_panel.dart`。
+- 删除全仓库零引用的死代码:`ai_news_grouping.dart`、`core/di/feature_providers.dart`(同时消除 7 条 `core → features` 依赖)、`core/platform/platform_extensions.dart`、`app/home/widgets/home_alerts_panel.dart`、`devintel_demo.dart`。
 
 ### Fixed
 
+- 深度核实(2026-11-15):中窗口(600–1024px)总览不再渲染写死的伪造指标,改为纯真实数据(当前热点 + 真实 Star 趋势图 + 主题/贡献者);`ProfileOverviewListCard` 计数改接本机真实内容状态(收藏/关注/监控/启用规则),不再用示例数字。托盘烟测关闭后追加窗口隐藏断言(`MainWindowHandle`),窗口未真正隐藏即失败;force-push 后格式检查 base 不可达时降级为工作区检查(不再误红);CI `push` 限定 `branches:[main]`,PR 分支不再重复跑两份完整 CI。核实纠正:`app_links` 实为 supabase_flutter 的 OAuth 深链传递依赖,不可移除(已在 pubspec 加注)。
+- 全项目清扫(2026-11-15):Windows 原生 `WM_FONTCHANGE` 处理补空指针守卫(销毁阶段控制器置空后收到字体变更广播不再崩溃);`env.example.json` 由已废弃的服务端模型密钥改为客户端实际读取的 dart-define 键;`docs/ai_digest_model_providers.md` 重写为当前发布方代理架构(模型密钥仅服务端持有);修正 RUN 目录树(补 `lib/app/` 与 `webview/`、删已迁出的 `features/home/`)、docs 索引版本号(1.5.0+5→1.6.0+6)、移动首 Tab 名称(总览→首页)、README 技术栈表删除不存在的 `cached_network_image`、合并 CHANGELOG 重复的 Removed 段。
 - 深度审查整改(2026-11-11)服务端:webhook 订阅与投递双重 SSRF 校验(拒绝内网/回环/link-local/云元数据,含 IPv4-mapped IPv6,DNS rebinding 投递时复查);outbox 12 次重试后置死信、delivered 7 天/failed 30 天清理、ack 仅接受 pending;调度循环异常兜底不再一次 DB 异常永久停摆;`run_feeds` busy 判定原子化;非 ASCII bearer token 不再触发 500。
 - 深度审查整改(2026-11-11)客户端:发现页 profile 缓存解码读回 `enriched/enrichFailed`,修复分页计数失效、补全队列跳过与 0 粉丝当真实值展示;force 刷新不再预删缓存,失败保留过期缓存回退;资讯 DTO 逐条跳过坏 id 条目不毁整页主源;雷达 403 配额耗尽正确触发全局限流闸门;热榜坏缓存行删除自愈、远端失败无缓存回退种子;监控空仓库 `pushed_at=null` 不再误判解析失败;project 最弱环新鲜度补 `partial` 档消除 null 断言地雷;仓库详情种子兜底构造同名 unavailable 占位,不借用无关仓库数据;自托管 pullConfig 跳过坏 version 行不泄漏裸 TypeError。
 - 多源聚合的资讯列表不再把「部分实时」静默当成实时或最差的种子:聚合仓库原先用手写白名单挑档位,新增的 `partial` 落不到任何分支,`[partial]` 单独出现会被判成 `seed`、`[live, partial]` 会宣称 `live`;现改为 core 层穷举式合并,任一来源缺条目即整体降级为 `partial`。
@@ -72,10 +80,6 @@
 - 总览指标校正并适配窄窗口大字号;开放聚类报道访问并改善列表可读性。
 - 完善正文阅读及资讯到仓库监控流程;修复搜索与详情页回归。
 - Harness:扫描免疫不可读产物并钉住 pytest 临时根。
-
-### Removed
-
-- 删除零引用的死代码 `devintel_demo.dart`。
 
 ## [1.6.0+6] - 2026-08-10
 

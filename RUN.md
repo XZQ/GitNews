@@ -1,6 +1,6 @@
 # AI资讯启动与发布指南
 
-当前开发基线为 `1.6.0+6` 加 `Unreleased` 改动。Windows 桌面端是发布验证目标；紧凑窗口和移动端使用总览、AI、发现、监控、我的 5 Tab 导航。提交或发布前必须通过格式化、静态分析和全量测试；桌面影响改动还必须通过 Windows Release 构建和真实启动烟测。
+当前开发基线为 `1.6.0+6` 加 `Unreleased` 改动。Windows 桌面端是发布验证目标；紧凑窗口和移动端使用首页、AI、发现、监控、我的 5 Tab 导航。提交或发布前必须通过格式化、静态分析和全量测试；桌面影响改动还必须通过 Windows Release 构建和真实启动烟测。
 
 ## 1. 环境检查
 
@@ -125,9 +125,9 @@ flutter run -d chrome
 
 ```text
 lib/
-├── core/                    # 配置、网络、GitHub 协议、存储、领域边界、DI、路由、主题
+├── app/                     # 组合根:根 widget、首页(home/)、路由表(router/)、DI override(di/)
+├── core/                    # 配置、网络、GitHub 协议、存储、领域边界、DI 契约、路由原语、主题
 ├── features/
-│   ├── home/                # 今日总览
 │   ├── ai_news/             # AI 资讯与缓存
 │   ├── trending/            # GitHub 热榜与 RepositoryFeed 适配
 │   ├── tech_hotspot/        # AI 主题雷达
@@ -136,8 +136,9 @@ lib/
 │   ├── project/             # 仓库与贡献者报告
 │   ├── repo_detail/         # 仓库详情
 │   ├── profile/             # 本地内容、主题、Token 与数据管理
-│   └── settings/            # 源管理、自托管服务连接与同步
-└── shared/widgets/          # 跨功能展示组件
+│   ├── settings/            # 源管理、自托管服务连接与同步
+│   └── webview/             # 应用内 WebView(链接打开方式 = 应用内时)
+└── shared/                  # 跨功能展示组件(widgets/)与工具(utils/)
 server/                      # 可选 FastAPI 自托管服务、测试和容器部署
 ```
 

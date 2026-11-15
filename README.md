@@ -21,7 +21,7 @@
 ## 当前能力
 
 - 桌面端 8 个主入口：总览、AI 动态、GitHub 热榜、AI 雷达、发现、仓库监控、深度报告、设置。
-- 紧凑窗口和移动端 5 个主入口：总览、AI、发现、监控、我的；总览顶部先展示 AI HOT 当前热点，再承接 GitHub 热榜和 AI 雷达的 8 个内容区块，共 9 块重点情报；两个完整页面继续作为二级页面保留。
+- 紧凑窗口和移动端 5 个主入口：首页、AI、发现、监控、我的；首页顶部先展示 AI HOT 当前热点，再承接 GitHub 热榜和 AI 雷达的 8 个内容区块，共 9 块重点情报；两个完整页面继续作为二级页面保留。
 - AI 动态默认接入 AI HOT 精选 REST + RSS：总览当前热点、AI 时间流、官方日报及历史日报无需 Key；GitHub 热榜、AI 雷达、发现、监控、详情和报告接入 GitHub Search / Repository / Contributors / Events / Rate Limit API。
 - 所有远端响应统一标记为在线数据、过期缓存或种子数据；有效缓存保持安静，不额外占用界面；趋势和指标另行标记真实观测、估算或种子口径。
 - 仓库监控在应用前台加载或刷新时记录每日 Star/Fork 观测，计算增长、停更、活跃下降和贡献者集中度规则，并把命中事件持久化到本机告警中心。
@@ -70,7 +70,6 @@
 | 桌面集成 | tray_manager、window_manager、local_notifier |
 | 可选服务端 | FastAPI、SQLite、httpx、Uvicorn、Docker Compose |
 | 图表 | fl_chart |
-| 图片 | cached_network_image |
 | 测试 | flutter_test、mocktail |
 
 ## 运行与验证
