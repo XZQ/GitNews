@@ -14,6 +14,9 @@ import '../application/monitor_alert_state_controller.dart';
 import '../domain/entities.dart';
 import 'monitor_alert_list_tile.dart';
 
+// 首页右侧栏只预览最近几条,完整列表经「查看全部」进入告警页。
+const int _recentAlertLimit = 5;
+
 class MonitorRecentAlerts extends ConsumerWidget {
   const MonitorRecentAlerts({required this.alerts, super.key});
 
@@ -23,6 +26,8 @@ class MonitorRecentAlerts extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final unreadCount = alerts.where((alert) => !alert.isRead).length;
+    // 未读计数与「全部已读」仍作用于全量;仅渲染行数 capped,避免告警只增不减时全量构建。
+    final recent = alerts.take(_recentAlertLimit).toList();
     return AppCard(
       padding: EdgeInsets.zero,
       child: Column(
@@ -45,7 +50,7 @@ class MonitorRecentAlerts extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.lg),
               child: EmptyView(icon: Icons.notifications_off_outlined, message: l10n.tr('monitor.recent_alerts.empty')),
             ),
-          for (var i = 0; i < alerts.length; i++) ...[if (i != 0) const Divider(height: 1), MonitorAlertRow(alert: alerts[i])],
+          for (var i = 0; i < recent.length; i++) ...[if (i != 0) const Divider(height: 1), MonitorAlertRow(alert: recent[i])],
         ],
       ),
     );

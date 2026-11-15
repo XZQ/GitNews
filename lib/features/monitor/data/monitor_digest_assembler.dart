@@ -54,8 +54,8 @@ class MonitorDigestAssembler {
   }
 
   Future<MonitorDigest> withStoredAlerts(MonitorDigest digest, DateTime now) async {
-    final stored = await _alertDao.list(includeArchived: true);
-    final visible = stored.where((event) => !event.isArchived).toList();
+    // 归档行随时间累积,直接在 SQL 层过滤,避免每次刷新全量读入再内存丢弃。
+    final visible = await _alertDao.list(includeArchived: false);
     return MonitorDigest(
       monitoredRepos: digest.monitoredRepos,
       checks: digest.checks,
