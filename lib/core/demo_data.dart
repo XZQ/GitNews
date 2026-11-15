@@ -154,16 +154,4 @@ class DemoData {
     DemoContributorFixture(login: 'tj', contributions: 645, avatarColor: AppColors.dangerValue),
     DemoContributorFixture(login: 'yyx990803', contributions: 521, avatarColor: AppColors.infoValue),
   ];
-
-  /* 
-  *Star 趋势生成(演示)。[count] 控制点数。
-  */
-  static List<double> generateStarTrend(int base, int delta, {int count = 30}) {
-    final last = count - 1;
-    return List<double>.generate(count, (i) {
-      final progress = last == 0 ? 0.0 : i / last;
-      final noise = ((i * 13) % 7) - 3;
-      return (base + delta * progress + noise).toDouble();
-    });
-  }
 }

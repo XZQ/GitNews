@@ -10,13 +10,12 @@ import '../../../shared/widgets/repo_growth_chart.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../widgets/home_ai_hot_topics_card.dart';
 import '../widgets/home_topics_panel.dart';
-import 'home_chart_models.dart';
 import 'home_chart_widgets.dart';
-import 'home_tablet_metrics_row.dart';
-import 'home_today_stack.dart';
 
-/* 
-*Home medium (600–1024) 分支:当前热点 + 指标行 + 主图表 + 主题。
+/*
+*Home medium (600–1024) 分支:当前热点 + 真实 Star 趋势图 + 主题/贡献者。
+*只渲染真实数据组件;旧版归档的伪造指标行与「今日」卡片栈已移除,
+*不再把写死的示例数字混入真实数据。
 */
 class HomeTabletBody extends StatelessWidget {
   const HomeTabletBody({super.key});
@@ -28,9 +27,7 @@ class HomeTabletBody extends StatelessWidget {
       children: const [
         HomeAiHotTopicsCard(),
         SizedBox(height: AppSpacing.lg),
-        HomeTabletMetricsRow(tab: HomeLegacyTab.trending),
-        SizedBox(height: AppSpacing.lg),
-        _DesktopMainLayout(tab: HomeLegacyTab.trending),
+        _TrendingChartCard(),
         SizedBox(height: AppSpacing.lg),
         HomeTopicsPanel(),
       ],
@@ -38,34 +35,17 @@ class HomeTabletBody extends StatelessWidget {
   }
 }
 
-class _DesktopMainLayout extends StatelessWidget {
-  const _DesktopMainLayout({required this.tab});
-  final HomeLegacyTab tab;
+/*
+*真实 Star 趋势图卡:数据来自 GitHub 热榜聚合,失败时显示错误态与重试。
+*/
+class _TrendingChartCard extends ConsumerStatefulWidget {
+  const _TrendingChartCard();
 
   @override
-  Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(flex: 8, child: _ChartCard(tab: tab)),
-          const SizedBox(width: AppSpacing.lg),
-          Expanded(flex: 4, child: HomeTodayStack(tab: tab)),
-        ],
-      ),
-    );
-  }
+  ConsumerState<_TrendingChartCard> createState() => _TrendingChartCardState();
 }
 
-class _ChartCard extends ConsumerStatefulWidget {
-  const _ChartCard({required this.tab});
-  final HomeLegacyTab tab;
-
-  @override
-  ConsumerState<_ChartCard> createState() => _ChartCardState();
-}
-
-class _ChartCardState extends ConsumerState<_ChartCard> {
+class _TrendingChartCardState extends ConsumerState<_TrendingChartCard> {
   int _chartWindow = 7;
 
   @override
