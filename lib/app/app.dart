@@ -83,7 +83,7 @@ class GitHubNewsApp extends ConsumerWidget {
               _NoopIntent: CallbackAction<_NoopIntent>(onInvoke: (_) => null),
             },
             child: MaterialApp.router(
-              title: 'Ai News',
+              onGenerateTitle: (context) => AppLocalizations.of(context).appName,
               debugShowCheckedModeBanner: false,
               builder: (context, child) => DesktopWindowFrame(child: child ?? const SizedBox.shrink()),
               theme: AppTheme.light(preset.seed),

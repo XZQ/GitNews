@@ -163,7 +163,7 @@ class _RelatedArticleRow extends StatelessWidget {
                   border: Border.all(color: colors.outlineVariant),
                   borderRadius: BorderRadius.circular(AppRadius.xs),
                 ),
-                child: Text(item.category.label, style: AppTypography.labelMicro.copyWith(color: aiNewsDetailMutedColor(context))),
+                child: Text(AppLocalizations.of(context).tr(item.category.labelKey), style: AppTypography.labelMicro.copyWith(color: aiNewsDetailMutedColor(context))),
               ),
               const SizedBox(width: AppSpacing.xs),
               Icon(Icons.chevron_right_rounded, color: aiNewsDetailMutedColor(context), size: 18),

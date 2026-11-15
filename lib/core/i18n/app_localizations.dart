@@ -3,15 +3,16 @@ import 'package:flutter/material.dart';
 import 'strings_en_us.dart';
 import 'strings_zh_cn.dart';
 
-/* 
+/*
 *应用本地化字符串集合。
-***当前状态**:项目处于单语言阶段,本类只提供"骨架"和少量 key,
-*用于:
-*1. 在 `app.dart` 注册 `AppLocalizations.delegate`,把英文挂为兜底
-*locale,以便未来英文用户至少能看到落地页基本文案。
-*2. 后续迁移:把页面里硬编码的中文逐条抽到这里,zh 添 key、en 补译文。
-*不引入 `intl` / `easy_localization` 等三方包,避免新增构建依赖。
-*如未来字符串爆炸(>200 条)或需要复数/性别变体,再切到 `intl` + ARB。
+*
+*已建成 zh-CN / en-US 双语表(strings_zh_cn.dart / strings_en_us.dart),
+*两侧 key 集合保持对称。展示文案一律经 `tr(key)` 取词,不得在 widget
+*里硬编码自然语言;新增文案时 zh/en 两侧同步添 key。
+*
+*回退链:当前 locale 表 → en-US 表 → key 本身;`of()` 在无 Localizations
+*时回退 en-US。不引入 `intl` / `easy_localization` 等三方包,避免新增
+*构建依赖;如未来需要复数/性别变体,再评估切到 `intl` + ARB。
 */
 class AppLocalizations {
   AppLocalizations(this.locale);

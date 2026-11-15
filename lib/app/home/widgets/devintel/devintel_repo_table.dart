@@ -118,7 +118,7 @@ class _RepoRowTile extends StatelessWidget {
             ),
             SizedBox(
               width: 100,
-              child: _CategoryBadge(text: _category(repo), color: color),
+              child: _CategoryBadge(text: _category(repo, AppLocalizations.of(context)), color: color),
             ),
             SizedBox(
               width: 80,
@@ -145,7 +145,7 @@ class _RepoRowTile extends StatelessWidget {
     );
   }
 
-  String _category(RepoEntity repo) {
+  String _category(RepoEntity repo, AppLocalizations l10n) {
     final text = '${repo.fullName} ${repo.description}'.toLowerCase();
     if (text.contains('agent') || text.contains('langchain')) {
       return 'Agent';
@@ -159,7 +159,7 @@ class _RepoRowTile extends StatelessWidget {
     if (text.contains('rag') || text.contains('vector')) {
       return 'RAG';
     }
-    return '开源项目';
+    return l10n.tr('home.repo_table.category.other');
   }
 
   String _compactNumber(int value) {

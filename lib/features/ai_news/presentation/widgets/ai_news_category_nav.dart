@@ -38,7 +38,7 @@ class AiNewsCategoryNav extends StatelessWidget {
             _NavChip(label: l10n.tr('ai_news.category.all'), dotColor: null, isSelected: selected == null, compact: isCompact, onTap: () => onSelected(null)),
             for (final c in AiNewsCategory.values) ...[
               const SizedBox(width: AppSpacing.sm),
-              _NavChip(label: c.label, dotColor: aiNewsCategoryColor(c), isSelected: selected == c, compact: isCompact, onTap: () => onSelected(c)),
+              _NavChip(label: l10n.tr(c.labelKey), dotColor: aiNewsCategoryColor(c), isSelected: selected == c, compact: isCompact, onTap: () => onSelected(c)),
             ],
           ],
         ),

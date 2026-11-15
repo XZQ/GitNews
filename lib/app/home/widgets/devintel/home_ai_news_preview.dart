@@ -36,7 +36,7 @@ class HomeAiNewsPreview extends ConsumerWidget {
         rank: '${index + 1}',
         rankColor: aiNewsCategoryColor(item.category),
         title: item.titleForLanguage(l10n.locale.languageCode),
-        subtitle: '${item.source} · ${item.category.label}',
+        subtitle: '${item.source} · ${l10n.tr(item.category.labelKey)}',
         meta: '${item.score}',
         onTap: () => context.go('/ai_news'),
       ),

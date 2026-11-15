@@ -69,7 +69,7 @@ class _SignalTile extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                '${item.source} · ${item.category.label} · ${item.score} ${l10n.tr('devintel.signals.score_suffix')}',
+                '${item.source} · ${l10n.tr(item.category.labelKey)} · ${item.score} ${l10n.tr('devintel.signals.score_suffix')}',
                 style: AppTypography.bodySmall.copyWith(color: colors.onSurfaceVariant),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

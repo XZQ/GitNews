@@ -142,7 +142,7 @@ class _AiNewsItemListState extends ConsumerState<AiNewsItemList> {
             ? l10n.tr('ai_news.empty_search').replaceAll('{query}', query)
             : widget.category == null
             ? l10n.tr('ai_news.empty')
-            : l10n.tr('ai_news.empty_category').replaceAll('{cat}', widget.category!.label),
+            : l10n.tr('ai_news.empty_category').replaceAll('{cat}', l10n.tr(widget.category!.labelKey)),
       );
     }
     final notifier = !widget.staticList && query.isEmpty ? ref.read(aiNewsItemsNotifierProvider.notifier) : null;

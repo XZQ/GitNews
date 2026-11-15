@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/i18n/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -18,6 +19,7 @@ class AiNewsDetailCategoryPill extends StatelessWidget {
   @override
   /* 构建设计稿中的琥珀色描边分类标签。 */
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm2, vertical: AppSpacing.xxs),
       decoration: BoxDecoration(
@@ -25,7 +27,7 @@ class AiNewsDetailCategoryPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.xs),
       ),
       child: Text(
-        category.label,
+        l10n.tr(category.labelKey),
         style: AppTypography.labelSmall.copyWith(color: AppColors.warning, fontWeight: FontWeight.w600),
       ),
     );

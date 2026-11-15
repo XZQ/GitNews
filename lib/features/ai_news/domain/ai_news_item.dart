@@ -27,8 +27,12 @@ enum AiNewsCategory {
   // API 接口的字符串编码。
   final String code;
 
-  // 中文展示标签。
+  // 中文标签,仅用于本地搜索索引(让中文关键词可命中分类);
+  // 展示一律走 [labelKey] 的 i18n,不得直接渲染本字段。
   final String label;
+
+  // 展示标签的 i18n key,与设置页源管理共用同一套分类文案。
+  String get labelKey => 'settings.ai_sources.category.$code';
 
   /* 
   *从 API `category` 字符串反查枚举;未匹配返回 null。

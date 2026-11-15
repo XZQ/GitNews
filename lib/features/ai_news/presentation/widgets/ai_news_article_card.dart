@@ -95,7 +95,7 @@ class _CompactArticleCard extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(item.source, style: AppTypography.bodySmall.copyWith(color: colors.onSurfaceVariant)),
-                      _CategoryChip(label: item.category.label, color: accent),
+                      _CategoryChip(label: l10n.tr(item.category.labelKey), color: accent),
                       Text(isAiNewsExample(item) ? l10n.tr('ai_news.example') : formatRelativeTime(l10n, item.publishedAt), style: AppTypography.bodySmall.copyWith(color: colors.onSurfaceVariant)),
                     ],
                   ),
@@ -225,7 +225,7 @@ class _DesktopArticleCard extends StatelessWidget {
                 decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
               ),
               Text(
-                '${item.source} · ${item.category.label} · ${isAiNewsExample(item) ? l10n.tr('ai_news.example') : formatRelativeTime(l10n, item.publishedAt)}',
+                '${item.source} · ${l10n.tr(item.category.labelKey)} · ${isAiNewsExample(item) ? l10n.tr('ai_news.example') : formatRelativeTime(l10n, item.publishedAt)}',
                 style: AppTypography.bodySmall.copyWith(color: colors.onSurfaceVariant),
               ),
               if (item.selected)

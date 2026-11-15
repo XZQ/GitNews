@@ -23,7 +23,7 @@ class ProjectSummaryMetrics extends StatelessWidget {
           child: _MetricBlock(
             label: l10n.tr('project.metric.weekly_stars'),
             value: _compactNumber(weeklyStars),
-            delta: '+${digest.repos.length} repos',
+            delta: l10n.tr('project.metric.repos_suffix').replaceAll('{n}', '${digest.repos.length}'),
             color: AppColors.success,
             icon: Icons.star_rounded,
           ),
@@ -33,7 +33,7 @@ class ProjectSummaryMetrics extends StatelessWidget {
           child: _MetricBlock(
             label: l10n.tr('project.metric.new_repos'),
             value: _compactNumber(digest.repos.length),
-            delta: '动态热榜',
+            delta: l10n.tr('project.metric.dynamic_trending'),
             color: Theme.of(context).colorScheme.primary,
             icon: Icons.bookmark_outline,
           ),
@@ -50,7 +50,13 @@ class ProjectSummaryMetrics extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
-          child: _MetricBlock(label: l10n.tr('project.metric.total_forks'), value: _compactNumber(forks), delta: '+forks', color: AppColors.warning, icon: Icons.call_split_rounded),
+          child: _MetricBlock(
+            label: l10n.tr('project.metric.total_forks'),
+            value: _compactNumber(forks),
+            delta: l10n.tr('project.metric.forks_delta'),
+            color: AppColors.warning,
+            icon: Icons.call_split_rounded,
+          ),
         ),
       ],
     );
