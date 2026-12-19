@@ -8,8 +8,8 @@
 
 | 工具 | 最低版本 | 备注 |
 |------|----------|------|
-| Flutter SDK | 3.22.0 | 使用 `flutter --version` 确认 |
-| Dart SDK | 3.4.0 | 随 Flutter 附带 |
+| Flutter SDK | 3.38.1 | `pubspec.yaml` 约束；CI 固定 3.44.9，使用 `flutter --version` 确认 |
+| Dart SDK | 3.11.0 | 随 Flutter 附带；CI 固定 3.12.2 |
 | Windows | 10 (1903+) | 桌面端需 WebView2 运行时 |
 | macOS | 12+ | 需 Xcode + CocoaPods |
 | Python | 3.12+ | 仅开发 `server/` 时需要 |
@@ -26,18 +26,15 @@
 ```bash
 # 1. 克隆仓库
 git clone <repo-url>
-cd github_news
+cd GitNews
 
-# 2. 安装依赖
-flutter pub get
+# 2. 安装依赖（严格按锁文件）
+flutter pub get --enforce-lockfile
 
-# 3. 生成代码（如有 build_runner）
-# flutter pub run build_runner build --delete-conflicting-outputs
-
-# 4. 运行（Windows）
+# 3. 运行（Windows）
 flutter run -d windows
 
-# 4. 运行（macOS）
+# 3. 运行（macOS）
 flutter run -d macos
 ```
 
@@ -45,26 +42,28 @@ flutter run -d macos
 
 ```
 lib/
-├── app.dart                  # 应用根
 ├── main.dart                 # 入口
-├── core/                     # 基础设施
-│   ├── config/               # 配置（TTL、常量）
-│   ├── di/                   # 依赖注入
+├── app/                      # 组合根：根 widget、首页(home/)、路由表(router/)、DI override(di/)
+├── core/                     # 基础设施（不得 import 任何 feature）
+│   ├── ai_hot/               # AI HOT 协议支持与资源缓存
+│   ├── auth/                 # 应用账号与会话
+│   ├── config/               # 配置（API 端点、TTL、资讯源）
+│   ├── di/                   # 依赖注入契约与占位 provider
 │   ├── domain/               # 领域基础（DataFreshness、MetricBasis）
 │   ├── errors/               # 异常体系
-│   ├── github/               # GitHub 相关（rate limit gate）
+│   ├── github/               # GitHub 相关（rate limit gate、ETag 缓存）
 │   ├── i18n/                 # 国际化
 │   ├── network/              # 网络层（DioClient）
-│   ├── platform/             # 平台判断
+│   ├── platform/             # 平台与桌面集成
 │   ├── preferences/          # 偏好存储
-│   ├── router/               # 路由
+│   ├── router/               # 路由原语（route_specs、错误视图）
+│   ├── shared/               # 本地内容默认值
 │   ├── storage/              # 本地数据库
 │   ├── theme/                # 主题 Token
 │   └── utils/                # 工具
-├── features/                 # 功能模块
+├── features/                 # 功能模块（彼此不得互相 import）
 │   ├── ai_news/              # AI 动态
 │   ├── discover/             # 仓库、Skills、官方账号与人物发现
-│   ├── home/                 # 首页
 │   ├── monitor/              # 仓库监控
 │   ├── project/              # 深度报告
 │   ├── repo_detail/          # 仓库详情
@@ -73,7 +72,9 @@ lib/
 │   ├── profile/              # 个人中心与设置入口
 │   ├── settings/             # 独立设置、资讯源与自托管服务页面
 │   └── webview/              # 应用内浏览器
-└── shared/                   # 共享组件
+└── shared/                   # 跨功能展示组件与工具
+    ├── providers/
+    ├── utils/
     └── widgets/
 server/                       # 可选 FastAPI 自托管服务
 ├── app/                      # API、调度器和领域服务
@@ -109,9 +110,18 @@ features/<feature>/
 
 ## 提交前检查
 
+日常迭代优先使用统一 Harness（`-List` 查看 suite，`-Doctor` 只检查前提）：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/harness.ps1 -Suite quick
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/harness.ps1 -Suite flutter
+```
+
+需要单独定位问题时，可运行对应的底层命令。格式检查只针对 `lib test`，不要对 `.` 格式化（`server/` 的缓存目录可能导致 `PathAccessException`）：
+
 ```bash
-# 格式化
-dart format .
+# 格式检查（不改动文件）
+dart format --output=none --set-exit-if-changed lib test
 
 # 静态分析
 flutter analyze
@@ -121,21 +131,22 @@ flutter test
 
 # Windows 桌面影响改动
 flutter build windows --release
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows_release_smoke.ps1 -ReleaseDir build/windows/x64/runner/Release -TimeoutSeconds 15
 
 # 托盘行为影响改动
-powershell -ExecutionPolicy Bypass -File tools/windows_tray_smoke.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows_tray_smoke.ps1 -ReleaseDir build/windows/x64/runner/Release -StartupTimeoutSeconds 15
 
 # 文档改动
-powershell -ExecutionPolicy Bypass -File tools/check_markdown_links.ps1
+powershell -ExecutionPolicy Bypass -File tools/check_markdown_links.ps1 .
 ```
 
 在 `AGENTS.md` 的命令基础上，服务端改动另运行：
 
 ```bash
 cd server
-uv sync --all-groups
-uv run ruff format --check .
+uv sync --locked --all-groups
 uv run ruff check .
+uv run ruff format --check .
 uv run pytest
 uv run python tools/live_smoke.py
 # 需要联网：验证真实 RSS/Atom 拉取和落库。
@@ -174,5 +185,5 @@ sqlite3 github_news.db ".tables"
 
 ### 查看 Secure Storage
 
-- Windows: GitHub Token、LLM Key 和自托管服务 API Key 由 DPAPI 加密，无法直接查看
+- Windows: GitHub Token、应用账号会话和自托管服务 API Key 由 DPAPI 加密，无法直接查看；模型密钥只存在于服务端环境变量
 - macOS: 使用 Keychain Access 工具搜索 `github_personal_access_token`

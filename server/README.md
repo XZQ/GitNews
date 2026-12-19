@@ -15,8 +15,9 @@ The client remains usable without this service. SQLite is the default durable st
 
 ```powershell
 cd server
-$env:GITHUB_NEWS_MASTER_KEY = "replace-with-a-long-random-secret"
-uv sync --all-groups
+# Generate a random secret (at least 16 characters); placeholder values are rejected at startup.
+$env:GITHUB_NEWS_MASTER_KEY = python -c "import secrets; print(secrets.token_urlsafe(32))"
+uv sync --locked --all-groups
 uv run uvicorn app.main:app --host 127.0.0.1 --port 8080
 ```
 
@@ -42,11 +43,29 @@ uv run python tools/feed_live_smoke.py
 
 ```powershell
 cd server
-$env:GITHUB_NEWS_MASTER_KEY = "replace-with-a-long-random-secret"
+# Generate a random secret (at least 16 characters); placeholder values are rejected at startup.
+$env:GITHUB_NEWS_MASTER_KEY = python -c "import secrets; print(secrets.token_urlsafe(32))"
 docker compose up --build -d
 ```
 
 The persistent database is stored in the `github-news-data` volume. Put a TLS reverse proxy in front of port 8080 before exposing the API outside a trusted network.
+
+## Configuration
+
+All settings come from environment variables (Compose forwards each one from the `.env` file or the shell):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `GITHUB_NEWS_MASTER_KEY` | required | Bearer secret for self-hosted APIs; must be ≥16 characters and not a placeholder. |
+| `GITHUB_NEWS_DB` | `data/github_news_server.db` | SQLite database path (Compose uses the `/data` volume). |
+| `GITHUB_NEWS_SCHEDULER_ENABLED` | `true` | Run the built-in feed ingestion and webhook dispatch loop; enable on exactly one replica. |
+| `GITHUB_NEWS_INGEST_INTERVAL` | `900` | Seconds between feed ingestion runs (minimum 60). |
+| `GITHUB_NEWS_PUSH_INTERVAL` | `30` | Seconds between webhook dispatch runs (minimum 10). |
+| `GITHUB_NEWS_REQUEST_TIMEOUT` | `30` | Outbound HTTP timeout in seconds (minimum 5). |
+| `GITHUB_NEWS_WEBHOOK_ALLOW_PRIVATE` | `false` | Allow webhook delivery to private/loopback/link-local targets. |
+| `GITHUB_NEWS_CORS_ORIGINS` | any origin | Comma-separated browser origin allowlist. |
+
+The AI enrichment proxy adds `AI_ENRICHMENT_AGNES_API_KEY`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `AI_ENRICHMENT_USER_DAILY_LIMIT` and `AI_ENRICHMENT_GLOBAL_DAILY_LIMIT`; see [AI enrichment proxy](#ai-enrichment-proxy).
 
 ## API boundaries
 

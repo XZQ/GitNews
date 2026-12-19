@@ -22,6 +22,8 @@
 
 ### Changed
 
+- 全项目复查(2026-12-19):`server/compose.yaml` 透传 `GITHUB_NEWS_SCHEDULER_ENABLED`/`GITHUB_NEWS_INGEST_INTERVAL`/`GITHUB_NEWS_PUSH_INTERVAL`/`GITHUB_NEWS_REQUEST_TIMEOUT`/`GITHUB_NEWS_WEBHOOK_ALLOW_PRIVATE`/`GITHUB_NEWS_CORS_ORIGINS`(原先写死或缺失,README 声称可通过 Compose `.env` 设置的项实际无法生效);`Settings.master_key` 加 `repr=False`,`repr(Settings)` 不再泄露密钥;`server/README.md` 新增环境变量配置表,本地/Compose 启动示例改为生成真实随机密钥(照抄占位值会被启动校验拒绝)。
+- 全项目复查(2026-12-19)文档对齐代码:README/产品方案的首页移动端区块数由"8+1=9"改为"7+1=8"(五条雷达主题卡已删);README/RUN/CONTRIBUTING 的"等价底层命令"改为真实门禁命令并注明完整清单以 `tools/harness.json` 为准;CONTRIBUTING 更新 SDK 最低版本、`lib/app/` 目录树、`dart format lib test` 与 `uv sync --locked --all-groups`,并移除已不存在的客户端"LLM Key"描述;RUN/产品方案的托盘刷新时机改为"进程常驻(含托盘隐藏)";docs 索引补 `ui_design/` 与 `ai_digest_model_providers.md`。
 - 全项目清扫(2026-11-15):AI 资讯分类标签、「已关注」、深度报告指标 delta、桌面仓库表分类兜底、MaterialApp 窗口标题等硬编码文案接入 i18n(分类展示统一走 `tr(labelKey)`,中文 label 仅留作搜索索引);监控告警改在 SQL 层过滤归档行,首页近期告警预览 capped 为 5 条(未读计数与全部已读仍作用全量)。
 - Harness 兼容 Windows PowerShell 5.1:脚本保持 ASCII-only(无 BOM 时按系统 ANSI 读取,中文注释会损坏解析),git/taskkill 的 stderr 不再把全绿运行翻成假失败,超时清理改限时等待;CI job 超时上调(flutter-windows 45→60、server-linux 20→30 分钟);`setup_android_env.ps1` 去除硬编码机器路径,改从参数/环境变量/默认位置推导。
 - 移除未使用的 `cupertino_icons` 依赖;服务端 `pyproject.toml` 显式声明直接依赖 `pydantic`(原先靠 fastapi 传递引入)。
@@ -44,6 +46,7 @@
 
 ### Removed
 
+- 全项目复查(2026-12-19):零引用的 `LocalTrendingRepository`;详情页重构后无任何显示方的三张 `assets/ai_news/article_*.png`(约 305 KB,随每个安装包分发)及其 pubspec 资产声明;`ai_news_page_scroll_test` 中针对这三张图的无效 `precacheImage`。
 - 深度核实(2026-11-15):删除中窗口总览的伪造指标 widget(`home_tablet_metrics_row.dart`/`home_today_stack.dart`)与产生 demo 数据的死归档 `home_chart_models.dart`(及其测试)、孤儿 `DemoData.generateStarTrend`;删除 177 个零引用 i18n key(zh/en 同步,985→808,独立脚本+抽查核实);删除死 provider `discoverFreshnessProvider`/`monitorFreshnessProvider`/`projectFreshnessProvider`/`trendingFreshnessProvider`/`repoDetailDigestProvider`(后者测试改测 live provider);删除孤儿资产 `detail_memory_sync_hero.png`(1.3MB)。
 - 全项目清扫(2026-11-15)死代码清理:零引用 widget `AppLogo`/`MiniBars`/`Sparkline`(整文件 `mini_charts.dart`)/`ProfileCollectListCard`/`ProfileMonitorListCard`/`ProfileSettingsListCard`/`AiNewsDetailLanguageCard`/`DragRegionSpacer`/`HomeLegendDot`/`RepoPill`、死枚举 `TechStack`,以及 6 个零引用 provider(`localMonitorRepositoryProvider`/`localRepoDetailRepositoryProvider`/`localTechHotspotRepositoryProvider`/`localTrendingRepositoryProvider`/`techHotspotFreshnessProvider`/`filteredFeaturedProfilesProvider`);删除自声明可删的跳转桩 `design-qa.md`。
 - 删除零生产者的 `discoverRefreshTickProvider` 死触发器(刷新按钮直接调 `refresh()`);删除设计稿已移除、仅被测试保活的 `HomeMobileRadarTopicList` 及其私有 helper 与对应测试片段。
@@ -52,6 +55,7 @@
 
 ### Fixed
 
+- 全项目复查(2026-12-19):修正 `home_mobile_body.dart`/`home_mobile_radar_overview.dart` 中与实际构建顺序不符的注释(首页区块数、Agent 榜位置、雷达摘要块数)。
 - 深度核实(2026-11-15):中窗口(600–1024px)总览不再渲染写死的伪造指标,改为纯真实数据(当前热点 + 真实 Star 趋势图 + 主题/贡献者);`ProfileOverviewListCard` 计数改接本机真实内容状态(收藏/关注/监控/启用规则),不再用示例数字。托盘烟测关闭后追加窗口隐藏断言(`MainWindowHandle`),窗口未真正隐藏即失败;force-push 后格式检查 base 不可达时降级为工作区检查(不再误红);CI `push` 限定 `branches:[main]`,PR 分支不再重复跑两份完整 CI。核实纠正:`app_links` 实为 supabase_flutter 的 OAuth 深链传递依赖,不可移除(已在 pubspec 加注)。
 - 全项目清扫(2026-11-15):Windows 原生 `WM_FONTCHANGE` 处理补空指针守卫(销毁阶段控制器置空后收到字体变更广播不再崩溃);`env.example.json` 由已废弃的服务端模型密钥改为客户端实际读取的 dart-define 键;`docs/ai_digest_model_providers.md` 重写为当前发布方代理架构(模型密钥仅服务端持有);修正 RUN 目录树(补 `lib/app/` 与 `webview/`、删已迁出的 `features/home/`)、docs 索引版本号(1.5.0+5→1.6.0+6)、移动首 Tab 名称(总览→首页)、README 技术栈表删除不存在的 `cached_network_image`、合并 CHANGELOG 重复的 Removed 段。
 - 深度审查整改(2026-11-11)服务端:webhook 订阅与投递双重 SSRF 校验(拒绝内网/回环/link-local/云元数据,含 IPv4-mapped IPv6,DNS rebinding 投递时复查);outbox 12 次重试后置死信、delivered 7 天/failed 30 天清理、ack 仅接受 pending;调度循环异常兜底不再一次 DB 异常永久停摆;`run_feeds` busy 判定原子化;非 ASCII bearer token 不再触发 500。

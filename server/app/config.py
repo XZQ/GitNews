@@ -13,7 +13,7 @@ _MIN_MASTER_KEY_LENGTH = 16
 @dataclass(frozen=True, slots=True)
 class Settings:
     database_path: Path
-    master_key: str
+    master_key: str = field(repr=False)
     scheduler_enabled: bool
     ingest_interval_seconds: int
     push_interval_seconds: int

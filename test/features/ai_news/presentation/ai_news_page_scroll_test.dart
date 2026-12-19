@@ -142,13 +142,6 @@ void main() {
     final categoryTopBefore = tester.getTopLeft(categoryFinder).dy;
 
     if (Platform.isWindows) {
-      final imageContext = tester.element(find.byType(AiNewsPage));
-      await tester.runAsync(() async {
-        for (final path in const ['assets/ai_news/article_document.png', 'assets/ai_news/article_city.png', 'assets/ai_news/article_neural.png']) {
-          await precacheImage(AssetImage(path), imageContext);
-        }
-      });
-      await tester.pump();
       await expectLater(find.byType(AiNewsPage), matchesGoldenFile('goldens/ai_news_page_mobile.png'));
     }
 

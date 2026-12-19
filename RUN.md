@@ -17,6 +17,8 @@ flutter pub get --enforce-lockfile
 flutter create --platforms=windows .
 ```
 
+不要把仓库放在会同步 `.git/` 的同步盘目录内：同步冲突会生成 `*_冲突文件_*` 副本并复活已删除的旧文件，直接打红本地门禁；`repo.portability-check` 会在 `quick` 套件中明确报出这类文件。
+
 ## 2. Windows 启动
 
 ```bash
@@ -55,10 +57,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/harness.ps1 -Suite qui
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/harness.ps1 -Suite flutter
 ```
 
-需要直接定位单项问题时，等价底层命令仍可单独运行：
+需要直接定位单项问题时，主要底层命令仍可单独运行（完整门禁还包含空白、链接、可移植性与改动文件格式检查，以 Harness 清单为准）：
 
 ```bash
-dart format lib test
+dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
 ```
@@ -117,7 +119,7 @@ flutter run -d chrome
 - 远端失败时优先回退过期缓存；无缓存时部分列表使用种子数据。
 - GitHub 单资源请求使用 ETag；服务端返回 `304` 时复用本地实体并刷新缓存时间。
 - 仓库和报告活动来自 GitHub Events API；远端失败时只使用对应过期缓存或显示空态。
-- 仓库监控规则仍在取得真实仓库数据时计算；AI 资讯在 Windows 进程隐藏到托盘后每 30 分钟比较 AI HOT 精选流指纹，仅在变化时读取条目并写入本地提醒中心。
+- 仓库监控规则仍在取得真实仓库数据时计算；AI 资讯在 Windows 桌面进程常驻（含托盘隐藏）时每 30 分钟比较 AI HOT 精选流指纹，仅在变化时读取条目并写入本地提醒中心。
 - 告警、观测、快照和偏好都保存在本机；清除应用数据会同时清除这些历史。
 - 启动初始化失败时应用保留现有数据并提供重试和打开数据目录；不会自动重建数据库。
 

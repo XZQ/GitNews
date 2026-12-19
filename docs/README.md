@@ -12,6 +12,7 @@
 | `api/aihot-api/` | AI 热点接口响应样例 |
 | `screenshots/` | 桌面端页面截图与说明 |
 | `audits/` | 评审、审计和问题分析记录 |
+| `ui_design/` | 界面设计规格 |
 | `superpowers/` | Superpowers 工作流生成的规格与执行计划 |
 
 ## 常用文档
@@ -19,6 +20,7 @@
 - [当前产品、数据与系统边界](plans/product_ia_data_plan.md)
 - [Agent Harness](harness/README.md)
 - [Agent Harness 质量记分卡](harness/quality_scorecard.md)
+- [AI 资讯增强代理与模型密钥边界](ai_digest_model_providers.md)
 - [账号与登录体系规划](plans/account_auth_plan.md)
 - [移动端与桌面端 UI 整改基线](plans/mobile_desktop_ui_refactor_plan.md)
 - [AI 资讯模块 Roadmap](plans/ai_news_roadmap.md)

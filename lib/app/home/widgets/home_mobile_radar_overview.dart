@@ -41,7 +41,7 @@ class HomeMobileAgentOverview extends ConsumerWidget {
 }
 
 /*
-* 移动总览中的 AI 雷达摘要，依次展示标签、观察榜、话题趋势、热度和语言占比。
+* 移动总览中的 AI 雷达摘要，依次展示标签、话题趋势、热度和语言占比。
 */
 class HomeMobileRadarOverview extends ConsumerWidget {
   const HomeMobileRadarOverview({super.key});
@@ -73,7 +73,7 @@ class HomeMobileRadarOverview extends ConsumerWidget {
 }
 
 /*
-* AI 雷达在移动总览中的五块摘要内容。
+* AI 雷达在移动总览中的四块摘要内容。
 */
 class _RadarSummarySections extends ConsumerWidget {
   const _RadarSummarySections({required this.digest});
@@ -81,7 +81,7 @@ class _RadarSummarySections extends ConsumerWidget {
   // 同一次仓库请求返回的 AI 雷达聚合结果。
   final TechHotspotDigest digest;
 
-  /* 按设计稿顺序构建:雷达标签 → Agent 榜观察 → 话题趋势 → 信号热度 → 语言占比。 */
+  /* 按设计稿顺序构建:雷达标签 → 话题趋势 → 信号热度 → 语言占比。 */
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // 话题趋势取自 GitHub 热榜聚合,与雷达数据不同源;设计稿把它排在

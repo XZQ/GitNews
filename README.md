@@ -21,7 +21,7 @@
 ## 当前能力
 
 - 桌面端 8 个主入口：总览、AI 动态、GitHub 热榜、AI 雷达、发现、仓库监控、深度报告、设置。
-- 紧凑窗口和移动端 5 个主入口：首页、AI、发现、监控、我的；首页顶部先展示 AI HOT 当前热点，再承接 GitHub 热榜和 AI 雷达的 8 个内容区块，共 9 块重点情报；两个完整页面继续作为二级页面保留。
+- 紧凑窗口和移动端 5 个主入口：首页、AI、发现、监控、我的；首页顶部先展示 AI HOT 当前热点，再承接 GitHub 热榜和 AI 雷达的 7 个内容区块，共 8 块重点情报；两个完整页面继续作为二级页面保留。
 - AI 动态默认接入 AI HOT 精选 REST + RSS：总览当前热点、AI 时间流、官方日报及历史日报无需 Key；GitHub 热榜、AI 雷达、发现、监控、详情和报告接入 GitHub Search / Repository / Contributors / Events / Rate Limit API。
 - 所有远端响应统一标记为在线数据、过期缓存或种子数据；有效缓存保持安静，不额外占用界面；趋势和指标另行标记真实观测、估算或种子口径。
 - 仓库监控在应用前台加载或刷新时记录每日 Star/Fork 观测，计算增长、停更、活跃下降和贡献者集中度规则，并把命中事件持久化到本机告警中心。
@@ -93,17 +93,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/harness.ps1 -Suite des
 发布前的全工程门禁使用 `-Suite all`。每次运行的摘要和逐步日志保存在忽略的
 `build/harness/`，详细说明见 [Agent Harness](docs/harness/README.md)。
 
-等价的底层命令为：
+主要底层命令如下（完整门禁清单以 `tools/harness.json` 为准，还包含空白、链接、可移植性与改动文件格式检查）：
 
 ```bash
-dart format lib test
+dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
 flutter build windows --release
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows_tray_smoke.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows_release_smoke.ps1 -ReleaseDir build/windows/x64/runner/Release -TimeoutSeconds 15
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows_tray_smoke.ps1 -ReleaseDir build/windows/x64/runner/Release -StartupTimeoutSeconds 15
 ```
 
-服务端验证在 `server/` 下运行 `uv run ruff check .`、`uv run pytest` 和 `uv run python tools/live_smoke.py`，部署说明见 [server/README.md](server/README.md)。
+服务端验证在 `server/` 下运行 `uv run ruff check .`、`uv run ruff format --check .`、`uv run pytest` 和 `uv run python tools/live_smoke.py`，部署说明见 [server/README.md](server/README.md)。
 
 更完整的环境和发布说明见 [RUN.md](RUN.md)。
 

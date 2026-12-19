@@ -61,4 +61,3 @@ flutter:
 
   assets:
     - windows/runner/resources/app_icon.ico
-    - assets/ai_news/
