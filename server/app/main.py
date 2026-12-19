@@ -61,7 +61,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.sync = SyncService(database)
     app.state.collaboration = CollaborationService(database)
     app.state.gharchive = GhArchiveService(database, resolved.request_timeout_seconds)
-    app.state.scheduler = scheduler
     app.state.ai_enrichment = AiEnrichmentService(database, resolved)
 
     @app.get("/health", response_model=HealthResponse, tags=["operations"])

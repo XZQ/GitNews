@@ -129,7 +129,7 @@ class Scheduler:
         while True:
             try:
                 await self.ingestion.run_feeds()
-            except Exception:  # noqa: BLE001 - one bad run must not kill the schedule
+            except Exception:  # one bad run must not kill the schedule
                 logger.exception("scheduled feed ingestion failed")
             await asyncio.sleep(self.settings.ingest_interval_seconds)
 
@@ -137,7 +137,7 @@ class Scheduler:
         while True:
             try:
                 await self.push.dispatch_webhooks()
-            except Exception:  # noqa: BLE001 - one bad dispatch must not kill the schedule
+            except Exception:  # one bad dispatch must not kill the schedule
                 logger.exception("scheduled webhook dispatch failed")
             await asyncio.sleep(self.settings.push_interval_seconds)
 

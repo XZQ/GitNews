@@ -1,6 +1,7 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import httpx
@@ -23,8 +24,6 @@ CONTENT = {
 
 
 def test_usage_counters_are_pruned_at_startup_not_per_request(client):
-    from datetime import UTC, datetime, timedelta
-
     today = datetime.now(UTC).date()
     with client.app.state.database.connection() as connection:
         connection.executemany(

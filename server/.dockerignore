@@ -1,0 +1,15 @@
+# Keep the Docker build context to what the Dockerfile COPYs; local venvs,
+# caches, databases and test fixtures never belong in the image.
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+data/
+*.db
+*.db-shm
+*.db-wal
+tests/
+tools/
+.env
+.env.*
+!.env.example

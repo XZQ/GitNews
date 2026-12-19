@@ -8,6 +8,7 @@ import pytest
 from app import gharchive_service
 from app.db import Database
 from app.gharchive_service import GhArchivePayloadTooLargeError, GhArchiveService
+from conftest import mock_async_client
 
 
 def test_gharchive_aggregation_and_trends(settings):
@@ -66,6 +67,19 @@ def test_reingestion_replaces_legacy_hour_aliases(client):
         assert connection.execute("SELECT hour FROM gharchive_stats").fetchall()[0][0] == "2026-10-12-01"
 
 
+def test_trends_endpoint_returns_ranked_repos_for_authenticated_callers(client, auth_headers):
+    service = client.app.state.gharchive
+    event = {"type": "WatchEvent", "repo": {"name": "Owner/Repo"}, "actor": {"login": "a"}}
+    service.ingest_events("2026-10-12-01", [event, event, {**event, "actor": {"login": "b"}}])
+    response = client.get(
+        "/v1/gharchive/trends", headers=auth_headers, params={"since_hour": "2026-10-12-0", "limit": 10}
+    )
+    assert response.status_code == 200
+    assert [(row["repo"], row["event_count"], row["unique_actors"]) for row in response.json()] == [
+        ("owner/repo", 3, 2)
+    ]
+
+
 @pytest.mark.parametrize("hour", ["2026-02-30-1", "2026-13-01-0", "2026-10-12-24", "0000-10-12-1"])
 def test_api_rejects_invalid_calendar_hours_before_download(client, auth_headers, hour):
     assert client.post("/v1/gharchive/ingest", headers=auth_headers, json={"hour": hour}).status_code == 422
@@ -79,18 +93,9 @@ async def test_download_uses_unpadded_gharchive_filename(client, monkeypatch):
     payload = gzip.compress(
         json.dumps({"type": "WatchEvent", "repo": {"name": "owner/repo"}, "actor": {"login": "a"}}).encode()
     )
-    requests = []
-
-    def fetch(request):
-        requests.append(str(request.url))
-        return httpx.Response(200, content=payload)
-
-    original = httpx.AsyncClient
-    monkeypatch.setattr(
-        httpx, "AsyncClient", lambda **kwargs: original(transport=httpx.MockTransport(fetch), **kwargs)
-    )
+    requests = mock_async_client(monkeypatch, lambda request: httpx.Response(200, content=payload))
     assert await client.app.state.gharchive.download_and_ingest("2026-10-12-01") == 1
-    assert requests == ["https://data.gharchive.org/2026-10-12-1.json.gz"]
+    assert [str(request.url) for request in requests] == ["https://data.gharchive.org/2026-10-12-1.json.gz"]
 
 
 def test_decompressed_payload_ceiling_stops_gzip_bombs(client, monkeypatch):
@@ -105,14 +110,7 @@ def test_decompressed_payload_ceiling_stops_gzip_bombs(client, monkeypatch):
 
 async def test_download_ceiling_stops_oversized_archives(client, monkeypatch):
     monkeypatch.setattr(gharchive_service, "_MAX_DOWNLOAD_BYTES", 16)
-
-    def fetch(request):
-        return httpx.Response(200, content=b"x" * 64)
-
-    original = httpx.AsyncClient
-    monkeypatch.setattr(
-        httpx, "AsyncClient", lambda **kwargs: original(transport=httpx.MockTransport(fetch), **kwargs)
-    )
+    mock_async_client(monkeypatch, lambda request: httpx.Response(200, content=b"x" * 64))
     with pytest.raises(GhArchivePayloadTooLargeError):
         await client.app.state.gharchive.download_and_ingest("2026-10-12-01")
 

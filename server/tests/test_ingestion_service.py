@@ -5,6 +5,7 @@ from app.feeds import FeedIngestor
 from app.models import NewsItem, PushSubscriptionInput
 from app.push_service import PushService
 from app.runtime import IngestionService
+from conftest import persist_news
 
 
 def item(**changes):
@@ -29,7 +30,7 @@ async def test_outbox_failure_rolls_back_news_and_all_workspaces_then_retries(cl
     app = client.app
     subscribe(app.state.push, "a")
     subscribe(app.state.push, "b")
-    app.state.feeds.persist([item(id="existing", title="Original")])
+    persist_news(app.state.database, [item(id="existing", title="Original")])
 
     async def fetch():
         return [item(), item(id="existing", title="Updated")], []

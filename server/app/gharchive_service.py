@@ -22,6 +22,8 @@ _NORMALIZED_HOUR_SQL = "substr(hour,1,11) || printf('%02d',CAST(substr(hour,12) 
 # Real hourly archives are ~30-150 MiB compressed and ~1-2 GiB decompressed.
 _MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024
 _MAX_DECOMPRESSED_BYTES = 4 * 1024 * 1024 * 1024
+# Caps per-hour unique-actor sets so one pathological archive cannot exhaust memory.
+_MAX_UNIQUE_ACTORS_PER_HOUR = 100_000
 
 
 class GhArchivePayloadTooLargeError(RuntimeError):
@@ -80,7 +82,7 @@ class GhArchiveService:
             key = (repo.lower(), event_type)
             counts[key] += 1
             actor = (event.get("actor") or {}).get("login")
-            if isinstance(actor, str) and len(actors[key]) < 100_000:
+            if isinstance(actor, str) and len(actors[key]) < _MAX_UNIQUE_ACTORS_PER_HOUR:
                 actors[key].add(actor.lower())
             processed += 1
         now = int(time.time() * 1000)

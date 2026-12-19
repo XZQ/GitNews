@@ -19,7 +19,9 @@ async def main() -> int:
         items, errors = await ingestor.fetch_all()
         if not items:
             raise RuntimeError(f"all live feeds failed: {', '.join(errors) or 'no items'}")
-        ingestor.persist(items)
+        with database.connection() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            ingestor.persist_in_transaction(items, connection)
         stored = ingestor.list_items(limit=500, source=None, since=None)
         if len(stored) != len(items):
             raise RuntimeError(f"feed persistence mismatch: fetched={len(items)} stored={len(stored)}")

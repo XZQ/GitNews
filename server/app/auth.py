@@ -15,6 +15,8 @@ class RequestContext:
 
 
 _bearer = HTTPBearer(auto_error=False)
+# Mirrors the longest id accepted by the request models.
+_MAX_WORKSPACE_ID_LENGTH = 120
 
 
 def get_settings(request: Request) -> Settings:
@@ -36,6 +38,6 @@ def require_context(
             detail="invalid bearer token",
         )
     normalized = workspace_id.strip()
-    if not normalized or len(normalized) > 120:
+    if not normalized or len(normalized) > _MAX_WORKSPACE_ID_LENGTH:
         raise HTTPException(status_code=400, detail="invalid workspace id")
     return RequestContext(workspace_id=normalized)

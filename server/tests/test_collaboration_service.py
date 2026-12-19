@@ -1,9 +1,8 @@
-import threading
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
 
 from app.collaboration_service import CollaborationService
 from app.models import AnnotationInput
+from conftest import CoordinatedDatabase
 
 
 def annotation(**changes):
@@ -47,49 +46,12 @@ def test_annotation_equal_version_requires_identical_content(client, auth_header
 def test_concurrent_annotation_update_keeps_highest_version(client):
     base = client.app.state.database
     CollaborationService(base).upsert_annotation("a", annotation())
-    high_selected = threading.Event()
-    low_entered = threading.Event()
-    high_committed = threading.Event()
-    thread = threading.local()
-
-    class Cursor:
-        def __init__(self, cursor):
-            self.cursor = cursor
-
-        def fetchone(self):
-            row = self.cursor.fetchone()
-            if thread.version == 3:
-                high_selected.set()
-                assert low_entered.wait(5)
-            else:
-                low_entered.set()
-                assert high_committed.wait(5)
-            return row
-
-    class Connection:
-        def __init__(self, connection):
-            self.connection = connection
-
-        def execute(self, query, parameters=()):
-            if query == "BEGIN IMMEDIATE" and thread.version == 2:
-                low_entered.set()
-            cursor = self.connection.execute(query, parameters)
-            if "SELECT" in query and "FROM annotations" in query:
-                return Cursor(cursor)
-            return cursor
-
-    class CoordinatedDatabase:
-        @contextmanager
-        def connection(self):
-            with base.connection() as connection:
-                yield Connection(connection)
-            if thread.version == 3:
-                high_committed.set()
+    database = CoordinatedDatabase(base, lambda query: "SELECT" in query and "FROM annotations" in query)
 
     def write(version):
-        thread.version = version
+        database.thread.version = version
         try:
-            return CollaborationService(CoordinatedDatabase()).upsert_annotation(
+            return CollaborationService(database).upsert_annotation(
                 "a", annotation(version=version, body=f"Version {version}")
             )
         except ValueError:
@@ -97,7 +59,7 @@ def test_concurrent_annotation_update_keeps_highest_version(client):
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         high = pool.submit(write, 3)
-        assert high_selected.wait(5)
+        assert database.high_selected.wait(5)
         low = pool.submit(write, 2)
         assert high.result(timeout=10)["version"] == 3
         assert low.result(timeout=10) is None

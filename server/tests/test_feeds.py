@@ -1,5 +1,6 @@
 from app.db import Database
 from app.feeds import SOURCES, FeedIngestor, FeedSource, parse_feed
+from conftest import persist_news
 
 
 def test_parse_rss_and_persist_deduplicates(settings):
@@ -19,8 +20,8 @@ def test_parse_rss_and_persist_deduplicates(settings):
     database = Database(settings.database_path)
     database.initialize()
     ingestor = FeedIngestor(database)
-    assert len(ingestor.persist(items)) == 1
-    assert ingestor.persist(items) == []
+    assert len(persist_news(database, items)) == 1
+    assert persist_news(database, items) == []
     assert ingestor.list_items(limit=10, source="Example", since=None)[0].title == "AI release"
 
 
@@ -30,12 +31,11 @@ def test_source_filter_accepts_the_advertised_source_id_or_name(settings):
     database = Database(settings.database_path)
     database.initialize()
     ingestor = FeedIngestor(database)
-    assert len(ingestor.persist(parse_feed(payload, source))) == 1
+    assert len(persist_news(database, parse_feed(payload, source))) == 1
     # Rows store the display name while /v1/news/sources advertises the id;
     # filtering by that id previously returned nothing.
-    assert [item.source for item in ingestor.list_items(limit=10, source=source.id, since=None)] == [
-        source.name
-    ]
+    by_id = ingestor.list_items(limit=10, source=source.id, since=None)
+    assert [item.source for item in by_id] == [source.name]
     assert ingestor.list_items(limit=10, source=source.name, since=None)
     assert ingestor.list_items(limit=10, source=SOURCES[1].id, since=None) == []
 

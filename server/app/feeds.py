@@ -60,13 +60,6 @@ class FeedIngestor:
         except Exception as error:  # noqa: BLE001 - isolate each external source
             return [], [f"{source.id}:{type(error).__name__}"]
 
-    def persist(self, items: list[NewsItem]) -> list[NewsItem]:
-        if not items:
-            return []
-        with self.database.connection() as connection:
-            connection.execute("BEGIN IMMEDIATE")
-            return self.persist_in_transaction(items, connection)
-
     def persist_in_transaction(self, items: list[NewsItem], connection: sqlite3.Connection) -> list[NewsItem]:
         """Use the caller's write transaction when news and outbox must commit together."""
         if not items:

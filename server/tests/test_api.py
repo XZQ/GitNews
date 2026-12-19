@@ -1,3 +1,6 @@
+from app.models import IngestResult
+
+
 def test_health_is_public_and_protected_routes_require_token(client, auth_headers):
     health = client.get("/health")
     assert health.status_code == 200
@@ -59,15 +62,8 @@ def test_subscribe_response_does_not_echo_the_secret(client, auth_headers):
     assert "s3cret" not in created.text
 
 
-def test_outbox_exposes_failed_dead_letters(client, auth_headers):
-    subscription = {"id": "device-1", "kind": "fcm", "endpoint": "device-token"}
-    assert (
-        client.put("/v1/push/subscriptions/device-1", headers=auth_headers, json=subscription).status_code
-        == 200
-    )
-    event = {"event_type": "news.created", "payload": {"item_id": "news-1"}}
-    assert client.post("/v1/push/events", headers=auth_headers, json=event).json() == {"enqueued": 1}
-    event_id = client.get("/v1/push/outbox", headers=auth_headers).json()[0]["id"]
+def test_outbox_exposes_failed_dead_letters(client, auth_headers, gateway_event):
+    event_id = gateway_event.event_id
     with client.app.state.database.connection() as connection:
         connection.execute("UPDATE push_outbox SET status='failed' WHERE id=?", (event_id,))
     failed = client.get("/v1/push/outbox?status=failed", headers=auth_headers)
@@ -125,25 +121,26 @@ def test_collaboration_members_and_annotations(client, auth_headers):
     assert notes[0]["body"] == "Worth tracking"
 
 
-def test_push_bridge_outbox_and_ack(client, auth_headers):
-    subscription = {
-        "id": "device-1",
-        "kind": "fcm",
-        "endpoint": "device-token",
-    }
-    assert (
-        client.put("/v1/push/subscriptions/device-1", headers=auth_headers, json=subscription).status_code
-        == 200
-    )
-    event = {"event_type": "news.created", "payload": {"item_id": "news-1"}}
-    assert client.post("/v1/push/events", headers=auth_headers, json=event).json() == {"enqueued": 1}
-
+def test_push_bridge_outbox_and_ack(client, auth_headers, gateway_event):
     outbox = client.get("/v1/push/outbox", headers=auth_headers).json()
+    assert outbox[0]["id"] == gateway_event.event_id
     assert outbox[0]["payload"] == {"item_id": "news-1"}
-    event_id = outbox[0]["id"]
-    assert client.post(f"/v1/push/outbox/{event_id}/ack", headers=auth_headers).json() == {
+    assert client.post(f"/v1/push/outbox/{gateway_event.event_id}/ack", headers=auth_headers).json() == {
         "acknowledged": True
     }
+
+
+def test_manual_ingestion_endpoint_requires_auth_and_reports_the_run(client, auth_headers, monkeypatch):
+    assert client.post("/v1/ingest/run").status_code == 401
+    result = IngestResult(run_id="run-1", status="ok", item_count=3)
+
+    async def run_feeds():
+        return result
+
+    monkeypatch.setattr(client.app.state.ingestion, "run_feeds", run_feeds)
+    response = client.post("/v1/ingest/run", headers=auth_headers)
+    assert response.status_code == 200
+    assert response.json() == result.model_dump()
 
 
 def test_push_subscription_cannot_be_hijacked_across_workspaces(client, auth_headers):

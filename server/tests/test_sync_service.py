@@ -1,13 +1,12 @@
 import sqlite3
-import threading
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
 
 import pytest
 
 from app.db import Database
 from app.models import SyncRecordInput
 from app.sync_service import SyncService
+from conftest import CoordinatedDatabase
 
 
 def record(record_id="shared", **changes):
@@ -197,52 +196,15 @@ def test_legacy_database_migration_preserves_records_and_durable_revisions(tmp_p
 def test_concurrent_version_check_cannot_overwrite_a_newer_commit(client):
     base = client.app.state.database
     SyncService(base).push("a", [record()])
-    high_selected = threading.Event()
-    low_entered = threading.Event()
-    high_committed = threading.Event()
-    thread = threading.local()
-
-    class Cursor:
-        def __init__(self, cursor):
-            self.cursor = cursor
-
-        def fetchone(self):
-            row = self.cursor.fetchone()
-            if thread.version == 3:
-                high_selected.set()
-                assert low_entered.wait(5)
-            else:
-                low_entered.set()
-                assert high_committed.wait(5)
-            return row
-
-    class Connection:
-        def __init__(self, connection):
-            self.connection = connection
-
-        def execute(self, query, parameters=()):
-            if query == "BEGIN IMMEDIATE" and thread.version == 2:
-                low_entered.set()
-            cursor = self.connection.execute(query, parameters)
-            if query.startswith("SELECT * FROM sync_records"):
-                return Cursor(cursor)
-            return cursor
-
-    class CoordinatedDatabase:
-        @contextmanager
-        def connection(self):
-            with base.connection() as connection:
-                yield Connection(connection)
-            if thread.version == 3:
-                high_committed.set()
+    database = CoordinatedDatabase(base, lambda query: query.startswith("SELECT * FROM sync_records"))
 
     def write(version):
-        thread.version = version
-        return SyncService(CoordinatedDatabase()).push("a", [record(version=version, payload={"v": version})])
+        database.thread.version = version
+        return SyncService(database).push("a", [record(version=version, payload={"v": version})])
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         high = pool.submit(write, 3)
-        assert high_selected.wait(5)
+        assert database.high_selected.wait(5)
         low = pool.submit(write, 2)
         assert high.result(timeout=10).accepted == 1
         conflict = low.result(timeout=10)
