@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import html
 import re
@@ -41,17 +42,23 @@ class FeedIngestor:
         self.timeout_seconds = timeout_seconds
 
     async def fetch_all(self) -> tuple[list[NewsItem], list[str]]:
-        items: list[NewsItem] = []
-        errors: list[str] = []
+        # Sources are independent; fetching them concurrently keeps one slow
+        # feed from delaying every other source by the full timeout.
         async with httpx.AsyncClient(timeout=self.timeout_seconds, follow_redirects=True) as client:
-            for source in SOURCES:
-                try:
-                    response = await client.get(source.url, headers={"User-Agent": "github-news-server/0.1"})
-                    response.raise_for_status()
-                    items.extend(parse_feed(response.content, source)[:50])
-                except Exception as error:  # noqa: BLE001 - isolate each external source
-                    errors.append(f"{source.id}:{type(error).__name__}")
+            results = await asyncio.gather(*(self._fetch_source(client, source) for source in SOURCES))
+        items = [item for source_items, _ in results for item in source_items]
+        errors = [error for _, source_errors in results for error in source_errors]
         return _deduplicate(items), errors
+
+    async def _fetch_source(
+        self, client: httpx.AsyncClient, source: FeedSource
+    ) -> tuple[list[NewsItem], list[str]]:
+        try:
+            response = await client.get(source.url, headers={"User-Agent": "github-news-server/0.1"})
+            response.raise_for_status()
+            return parse_feed(response.content, source)[:50], []
+        except Exception as error:  # noqa: BLE001 - isolate each external source
+            return [], [f"{source.id}:{type(error).__name__}"]
 
     def persist(self, items: list[NewsItem]) -> list[NewsItem]:
         if not items:

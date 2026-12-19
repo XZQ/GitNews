@@ -6,6 +6,16 @@ from fastapi import HTTPException
 from .config import Settings
 from .db import Database
 
+# README promises counters retain at most 14 previous days.
+_RETENTION_DAYS = 14
+
+
+def prune_enrichment_usage(database: Database) -> None:
+    """Drop counters older than the retention window; called once at startup."""
+    cutoff = (datetime.now(UTC).date() - timedelta(days=_RETENTION_DAYS)).isoformat()
+    with database.connection() as connection:
+        connection.execute("DELETE FROM ai_enrichment_usage WHERE day < ?", (cutoff,))
+
 
 def reserve_enrichment_request(database: Database, settings: Settings, user_id: str) -> None:
     """Charge accepted attempts, including upstream failures, under one transaction."""
@@ -17,9 +27,6 @@ def reserve_enrichment_request(database: Database, settings: Settings, user_id: 
     )
     with database.connection() as connection:
         connection.execute("BEGIN IMMEDIATE")
-        connection.execute(
-            "DELETE FROM ai_enrichment_usage WHERE day < ?", ((now.date() - timedelta(days=14)).isoformat(),)
-        )
         for subject, limit in [
             ("all", settings.ai_global_daily_limit),
             (user_subject, settings.ai_user_daily_limit),

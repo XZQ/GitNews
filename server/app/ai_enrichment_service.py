@@ -36,19 +36,22 @@ class AiEnrichmentService:
         self.database = database
         self.settings = settings
         self.transport = transport
+        # Settings are frozen for the process lifetime, so decide once whether
+        # the proxy can serve requests instead of re-parsing the URL per call.
+        auth_url = urlparse(settings.supabase_url)
+        self._configured = bool(
+            settings.ai_enrichment_key
+            and settings.supabase_publishable_key
+            and auth_url.scheme == "https"
+            and auth_url.hostname
+            and not auth_url.username
+            and not auth_url.password
+            and not auth_url.query
+            and not auth_url.fragment
+        )
 
     async def enrich(self, token: str, article: AiEnrichmentInput) -> AiEnrichmentResponse:
-        auth_url = urlparse(self.settings.supabase_url)
-        if (
-            not self.settings.ai_enrichment_key
-            or not self.settings.supabase_publishable_key
-            or auth_url.scheme != "https"
-            or not auth_url.hostname
-            or auth_url.username
-            or auth_url.password
-            or auth_url.query
-            or auth_url.fragment
-        ):
+        if not self._configured:
             raise HTTPException(status_code=503, detail="AI enrichment is not configured")
         async with httpx.AsyncClient(transport=self.transport, follow_redirects=False) as client:
             user_id = await self._verify_user(client, token)

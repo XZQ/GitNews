@@ -8,7 +8,7 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from app.ai_enrichment_quota import reserve_enrichment_request
+from app.ai_enrichment_quota import prune_enrichment_usage, reserve_enrichment_request
 from app.ai_enrichment_service import AiEnrichmentService
 from app.main import create_app
 
@@ -20,6 +20,23 @@ CONTENT = {
     "importance_score": 80,
     "entities": {"models": [], "companies": [], "repositories": []},
 }
+
+
+def test_usage_counters_are_pruned_at_startup_not_per_request(client):
+    from datetime import UTC, datetime, timedelta
+
+    today = datetime.now(UTC).date()
+    with client.app.state.database.connection() as connection:
+        connection.executemany(
+            "INSERT INTO ai_enrichment_usage(day,subject,requests) VALUES(?,?,1)",
+            [((today - timedelta(days=15)).isoformat(), "all"), (today.isoformat(), "all")],
+        )
+    # create_app already ran the startup prune on the empty table; the direct
+    # call proves the window boundary itself.
+    prune_enrichment_usage(client.app.state.database)
+    with client.app.state.database.connection() as connection:
+        remaining = [row[0] for row in connection.execute("SELECT day FROM ai_enrichment_usage")]
+    assert remaining == [today.isoformat()]
 
 
 @pytest.fixture

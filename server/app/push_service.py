@@ -173,19 +173,30 @@ class PushService:
                 (now,),
             ).fetchall()
         delivered = 0
+        # Outcomes are persisted in one transaction after the batch. A crash
+        # before that replays the batch; receivers already deduplicate by
+        # X-GitHub-News-Event-Id for the equivalent crash between POST and mark.
+        marks: list[tuple[str, str, int]] = []
+        # One DNS check per endpoint per batch: getaddrinfo blocks, and rows
+        # for the same subscription would otherwise re-resolve identically.
+        unsafe_endpoints: set[str] = set()
+        safe_endpoints: set[str] = set()
         async with httpx.AsyncClient(timeout=self.timeout_seconds, transport=self.transport) as client:
             for row in rows:
-                # Re-validate at delivery time: DNS may have changed since
-                # subscription (rebinding), and unsafe targets are dead-lettered
-                # instead of retried. getaddrinfo blocks, so keep it off the loop.
-                try:
-                    await asyncio.to_thread(
-                        validate_webhook_endpoint,
-                        row["endpoint"],
-                        allow_private=self.allow_private_webhooks,
-                    )
-                except UnsafeWebhookEndpointError:
-                    self._mark_failed(row["id"])
+                endpoint = row["endpoint"]
+                if endpoint not in safe_endpoints and endpoint not in unsafe_endpoints:
+                    # Re-validate at delivery time: DNS may have changed since
+                    # subscription (rebinding), and unsafe targets are
+                    # dead-lettered instead of retried.
+                    try:
+                        await asyncio.to_thread(
+                            validate_webhook_endpoint, endpoint, allow_private=self.allow_private_webhooks
+                        )
+                        safe_endpoints.add(endpoint)
+                    except UnsafeWebhookEndpointError:
+                        unsafe_endpoints.add(endpoint)
+                if endpoint in unsafe_endpoints:
+                    marks.append(("failed", row["id"], row["attempts"]))
                     continue
                 body = row["payload_json"].encode()
                 headers = {
@@ -200,40 +211,38 @@ class PushService:
                         row["secret"].encode(), body, hashlib.sha256
                     ).hexdigest()
                 try:
-                    response = await client.post(row["endpoint"], content=body, headers=headers)
+                    response = await client.post(endpoint, content=body, headers=headers)
                     response.raise_for_status()
-                    self._mark(row["id"], delivered=True)
+                    marks.append(("delivered", row["id"], 0))
                     delivered += 1
                 except Exception:  # noqa: BLE001 - retries are persisted
-                    self._mark(row["id"], delivered=False, attempts=row["attempts"] + 1)
+                    marks.append(("retry", row["id"], row["attempts"] + 1))
+        self._persist_marks(marks)
         self._prune()
         return delivered
 
-    def _mark(self, event_id: str, *, delivered: bool, attempts: int = 0) -> None:
+    def _persist_marks(self, marks: list[tuple[str, str, int]]) -> None:
+        if not marks:
+            return
+        now = _now()
         with self.database.connection() as connection:
-            if delivered:
-                connection.execute(
-                    "UPDATE push_outbox SET status='delivered',delivered_at=? WHERE id=?",
-                    (_now(), event_id),
-                )
-            elif attempts >= _MAX_ATTEMPTS:
-                connection.execute(
-                    "UPDATE push_outbox SET status='failed',attempts=?,next_attempt_at=? WHERE id=?",
-                    (attempts, _now(), event_id),
-                )
-            else:
-                delay = min(3600, 30 * (2 ** min(attempts, 7))) * 1000
-                connection.execute(
-                    "UPDATE push_outbox SET attempts=?,next_attempt_at=? WHERE id=?",
-                    (attempts, _now() + delay, event_id),
-                )
-
-    def _mark_failed(self, event_id: str) -> None:
-        with self.database.connection() as connection:
-            connection.execute(
-                "UPDATE push_outbox SET status='failed',next_attempt_at=? WHERE id=?",
-                (_now(), event_id),
-            )
+            for outcome, event_id, attempts in marks:
+                if outcome == "delivered":
+                    connection.execute(
+                        "UPDATE push_outbox SET status='delivered',delivered_at=? WHERE id=?",
+                        (now, event_id),
+                    )
+                elif outcome == "failed" or attempts >= _MAX_ATTEMPTS:
+                    connection.execute(
+                        "UPDATE push_outbox SET status='failed',attempts=?,next_attempt_at=? WHERE id=?",
+                        (attempts, now, event_id),
+                    )
+                else:
+                    delay = min(3600, 30 * (2 ** min(attempts, 7))) * 1000
+                    connection.execute(
+                        "UPDATE push_outbox SET attempts=?,next_attempt_at=? WHERE id=?",
+                        (attempts, now + delay, event_id),
+                    )
 
     def _prune(self) -> None:
         now = _now()

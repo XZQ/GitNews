@@ -15,12 +15,21 @@ class Database:
     def initialize(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connection() as connection:
+            # WAL is persisted in the database header, so it is set here once
+            # instead of on every connection().
+            connection.execute("PRAGMA journal_mode = WAL")
             connection.executescript(_SCHEMA)
             self._migrate_sync_revisions(connection)
 
     def _migrate_sync_revisions(self, connection: sqlite3.Connection) -> None:
         """Keep legacy records and assign durable, server-owned sync cursors."""
+        if self._sync_revisions_current(connection):
+            return
         connection.execute("BEGIN IMMEDIATE")
+        # Re-check under the write lock: another process may have finished the
+        # migration between the unlocked check and this transaction.
+        if self._sync_revisions_current(connection):
+            return
         columns = {row["name"] for row in connection.execute("PRAGMA table_info(sync_records)")}
         if "revision" not in columns:
             connection.execute("ALTER TABLE sync_records ADD COLUMN revision INTEGER NOT NULL DEFAULT 0")
@@ -44,12 +53,31 @@ class Database:
             "CREATE INDEX IF NOT EXISTS idx_sync_revision ON sync_records(workspace_id,revision)"
         )
 
+    @staticmethod
+    def _sync_revisions_current(connection: sqlite3.Connection) -> bool:
+        """True when every record already carries a durable revision.
+
+        Cheap enough to run on every startup; the full MAX()/legacy scan below
+        only runs for legacy databases and first initialization.
+        """
+        columns = {row["name"] for row in connection.execute("PRAGMA table_info(sync_records)")}
+        if "revision" not in columns:
+            return False
+        if connection.execute("SELECT 1 FROM sync_clock WHERE singleton=1").fetchone() is None:
+            return False
+        index = connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_sync_revision'"
+        ).fetchone()
+        if index is None:
+            return False
+        legacy = connection.execute("SELECT 1 FROM sync_records WHERE revision=0 LIMIT 1").fetchone()
+        return legacy is None
+
     @contextmanager
     def connection(self) -> Iterator[sqlite3.Connection]:
         connection = sqlite3.connect(self.path, timeout=30)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
-        connection.execute("PRAGMA journal_mode = WAL")
         try:
             yield connection
             connection.commit()
@@ -144,6 +172,8 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   enabled INTEGER NOT NULL DEFAULT 1,
   created_at INTEGER NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_push_subscription_workspace
+  ON push_subscriptions(workspace_id, enabled);
 
 CREATE TABLE IF NOT EXISTS push_outbox (
   id TEXT PRIMARY KEY,
@@ -159,6 +189,9 @@ CREATE TABLE IF NOT EXISTS push_outbox (
   FOREIGN KEY(subscription_id) REFERENCES push_subscriptions(id)
 );
 CREATE INDEX IF NOT EXISTS idx_push_pending ON push_outbox(status, next_attempt_at);
+CREATE INDEX IF NOT EXISTS idx_push_outbox_workspace
+  ON push_outbox(workspace_id, status, created_at);
+CREATE INDEX IF NOT EXISTS idx_push_outbox_delivered ON push_outbox(status, delivered_at);
 
 CREATE TABLE IF NOT EXISTS gharchive_stats (
   hour TEXT NOT NULL,

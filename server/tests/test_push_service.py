@@ -7,6 +7,7 @@ import time
 import httpx
 import pytest
 
+from app import push_service
 from app.db import Database
 from app.models import PushEventInput, PushSubscriptionInput
 from app.push_service import PushService
@@ -211,6 +212,24 @@ async def test_dispatch_revalidates_and_dead_letters_rebound_endpoint(client):
     assert await strict.dispatch_webhooks() == 0
     assert calls == []
     assert outbox_row(database, event_id)["status"] == "failed"
+
+
+async def test_dispatch_validates_each_endpoint_once_per_batch(client, monkeypatch):
+    database = client.app.state.database
+    service = make_service(database, lambda request: httpx.Response(200))
+    subscribe_webhook(service)
+    for _ in range(3):
+        enqueue(service)
+    validations = []
+    real_validate = push_service.validate_webhook_endpoint
+
+    def counting_validate(endpoint, *, allow_private=False):
+        validations.append(endpoint)
+        return real_validate(endpoint, allow_private=allow_private)
+
+    monkeypatch.setattr(push_service, "validate_webhook_endpoint", counting_validate)
+    assert await service.dispatch_webhooks() == 3
+    assert validations == ["https://example.com/hook"]
 
 
 async def test_non_webhook_kinds_skip_url_validation(client):

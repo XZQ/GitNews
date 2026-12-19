@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from .ai_enrichment_quota import prune_enrichment_usage
 from .ai_enrichment_service import AiEnrichmentService
 from .collaboration_service import CollaborationService
 from .config import Settings
@@ -23,6 +24,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     resolved = settings or Settings.from_env()
     database = Database(resolved.database_path)
     database.initialize()
+    prune_enrichment_usage(database)
     feeds = FeedIngestor(database, resolved.request_timeout_seconds)
     push_service = PushService(
         database,

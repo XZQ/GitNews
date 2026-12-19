@@ -37,6 +37,27 @@ def test_same_version_is_idempotent_only_for_the_same_content(client):
     assert service.pull("a", since=0, limit=10)[0] == before
 
 
+def test_duplicates_within_one_batch_see_each_others_writes(client):
+    service = client.app.state.sync
+    # The batch lookup is a single SELECT; a later duplicate must still compare
+    # against what the earlier duplicate just stored in this transaction.
+    retried = service.push("a", [record(), record(updated_at=2000)])
+    assert retried.accepted == 2
+    assert retried.conflicts == []
+    first = service.pull("a", since=0, limit=10, cursor="start")[0]
+
+    upgraded = service.push("a", [record(version=2, payload={"mode": "light"}), record(version=3)])
+    assert upgraded.accepted == 2
+    stale = service.push("a", [record(version=4), record(version=1)])
+    assert stale.accepted == 1
+    assert [(row.version, row.payload) for row in stale.conflicts] == [(4, {"mode": "dark"})]
+
+    rows = service.pull("a", since=0, limit=10, cursor=first.cursor)
+    assert [row.version for row in rows] == [4]
+    # v2, v3 and v4 each took one revision; the idempotent retry took none.
+    assert rows[0].revision == first.revision + 3
+
+
 def test_cursor_pages_equal_timestamps_and_sees_clock_regression(client):
     service = client.app.state.sync
     service.push("a", [record(str(index)) for index in range(5)])
