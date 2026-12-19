@@ -11,7 +11,7 @@ class AiHotApiSupport {
   const AiHotApiSupport._();
 
   // AI HOT 要求的可识别非浏览器 User-Agent。
-  static const String userAgent = 'GitNews/1.5 (+https://github.com/XZQ/GitNews)';
+  static const String userAgent = 'GitNews/1.6 (+https://github.com/XZQ/GitNews)';
 
   // REST JSON 响应类型。
   static const String jsonAccept = 'application/json';

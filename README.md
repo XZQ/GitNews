@@ -47,6 +47,8 @@
 | 发现 | 6 小时 |
 | Agent Skills 排行 | 24 小时 |
 
+资讯条目本身按 2 天保留窗口清理（`CacheTtlConfig.newsRetention`），与上表的缓存有效期相互独立。
+
 - SQLite 保存远端快照、每日观测和告警事件；SharedPreferences 保存非敏感的本机偏好与内容状态。
 - GitHub Token 使用 `flutter_secure_storage`，在 Windows 上由 DPAPI 保护；旧版明文 Token 会在首次读取时迁移并清理。
 - GitHub OAuth 设备登录入口只在构建时提供 `GITHUB_OAUTH_CLIENT_ID` 后出现在应用账号登录页；未配置构建仍可在设置页填写 Personal Access Token 使用 GitHub API。
