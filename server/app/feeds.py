@@ -30,6 +30,9 @@ SOURCES = (
     FeedSource("google_ai_blog", "Google AI Blog", "https://blog.google/technology/ai/rss/", "industry"),
     FeedSource("arxiv_cs_ai", "arXiv cs.AI", "https://rss.arxiv.org/rss/cs.AI", "paper"),
 )
+# Rows store the display name; /v1/news/sources advertises the id, so the
+# filter must accept the id clients actually see.
+_SOURCE_NAME_BY_ID = {source.id: source.name for source in SOURCES}
 
 
 class FeedIngestor:
@@ -101,7 +104,7 @@ class FeedIngestor:
         args: list[object] = []
         if source:
             clauses.append("source = ?")
-            args.append(source)
+            args.append(_SOURCE_NAME_BY_ID.get(source, source))
         if since is not None:
             clauses.append("published_at >= ?")
             args.append(since)

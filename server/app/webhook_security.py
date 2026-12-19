@@ -20,7 +20,12 @@ def validate_webhook_endpoint(endpoint: str, *, allow_private: bool = False) -> 
     (DNS rebinding) is still blocked. Self-hosters who deliberately deliver to
     LAN services can opt out via GITHUB_NEWS_WEBHOOK_ALLOW_PRIVATE.
     """
-    parts = urlsplit(endpoint)
+    try:
+        parts = urlsplit(endpoint)
+    except ValueError as error:
+        # urlsplit itself rejects malformed URLs (e.g. an unterminated IPv6
+        # literal); surface them as an unsafe endpoint, not a 500.
+        raise UnsafeWebhookEndpointError("webhook endpoint is not a valid URL") from error
     if parts.scheme not in _ALLOWED_SCHEMES:
         raise UnsafeWebhookEndpointError("webhook endpoint must use http or https")
     if not parts.hostname:
@@ -31,7 +36,8 @@ def validate_webhook_endpoint(endpoint: str, *, allow_private: bool = False) -> 
         return
     try:
         infos = socket.getaddrinfo(parts.hostname, None, proto=socket.IPPROTO_TCP)
-    except socket.gaierror as error:
+    except (OSError, UnicodeError) as error:
+        # gaierror is an OSError; IDNA label errors surface as UnicodeError.
         raise UnsafeWebhookEndpointError("webhook host does not resolve") from error
     for info in infos:
         address = ipaddress.ip_address(info[4][0])

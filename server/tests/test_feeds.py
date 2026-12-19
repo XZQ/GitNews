@@ -1,5 +1,5 @@
 from app.db import Database
-from app.feeds import FeedIngestor, FeedSource, parse_feed
+from app.feeds import SOURCES, FeedIngestor, FeedSource, parse_feed
 
 
 def test_parse_rss_and_persist_deduplicates(settings):
@@ -22,6 +22,22 @@ def test_parse_rss_and_persist_deduplicates(settings):
     assert len(ingestor.persist(items)) == 1
     assert ingestor.persist(items) == []
     assert ingestor.list_items(limit=10, source="Example", since=None)[0].title == "AI release"
+
+
+def test_source_filter_accepts_the_advertised_source_id_or_name(settings):
+    source = SOURCES[0]
+    payload = b"<rss><channel><item><title>A</title><link>https://example.com/a</link></item></channel></rss>"
+    database = Database(settings.database_path)
+    database.initialize()
+    ingestor = FeedIngestor(database)
+    assert len(ingestor.persist(parse_feed(payload, source))) == 1
+    # Rows store the display name while /v1/news/sources advertises the id;
+    # filtering by that id previously returned nothing.
+    assert [item.source for item in ingestor.list_items(limit=10, source=source.id, since=None)] == [
+        source.name
+    ]
+    assert ingestor.list_items(limit=10, source=source.name, since=None)
+    assert ingestor.list_items(limit=10, source=SOURCES[1].id, since=None) == []
 
 
 def test_missing_or_invalid_published_time_is_not_treated_as_now():

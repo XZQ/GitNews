@@ -38,6 +38,27 @@ def test_webhook_subscription_rejects_private_targets(client, auth_headers):
     assert "public address" in denied.json()["detail"]
 
 
+def test_webhook_subscription_rejects_malformed_url_as_400_not_500(client, auth_headers):
+    subscription = {"id": "hook-1", "kind": "webhook", "endpoint": "http://[::1"}
+    denied = client.put("/v1/push/subscriptions/hook-1", headers=auth_headers, json=subscription)
+    assert denied.status_code == 400
+    assert "valid URL" in denied.json()["detail"]
+
+
+def test_subscribe_response_does_not_echo_the_secret(client, auth_headers):
+    subscription = {
+        "id": "hook-1",
+        "kind": "webhook",
+        "endpoint": "https://example.com/hook",
+        "secret": "s3cret",
+    }
+    created = client.put("/v1/push/subscriptions/hook-1", headers=auth_headers, json=subscription)
+    assert created.status_code == 200
+    assert created.json()["id"] == "hook-1"
+    assert "secret" not in created.json()
+    assert "s3cret" not in created.text
+
+
 def test_outbox_exposes_failed_dead_letters(client, auth_headers):
     subscription = {"id": "device-1", "kind": "fcm", "endpoint": "device-token"}
     assert (

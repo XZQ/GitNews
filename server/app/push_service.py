@@ -19,6 +19,10 @@ _MAX_ATTEMPTS = 12
 # operator inspection, then prune so the outbox cannot grow without bound.
 _DELIVERED_RETENTION_MS = 7 * 24 * 3600 * 1000
 _FAILED_RETENTION_MS = 30 * 24 * 3600 * 1000
+# Gateway rows (fcm/apns/wns) stay pending until a delivery gateway acks them.
+# Without a gateway they would pile up forever; a month-old notification is no
+# longer worth delivering, so expire them like failed rows.
+_GATEWAY_PENDING_RETENTION_MS = _FAILED_RETENTION_MS
 
 
 class SubscriptionOwnershipError(Exception):
@@ -69,7 +73,16 @@ class PushService:
             ).fetchone()
         if owner is not None and owner["workspace_id"] != workspace_id:
             raise SubscriptionOwnershipError(value.id)
-        return {"workspace_id": workspace_id, **value.model_dump(), "enabled": True, "created_at": now}
+        # The caller supplied the secret; echoing it back only widens where it
+        # can leak (logs, proxies), so confirm everything else instead.
+        return {
+            "workspace_id": workspace_id,
+            "id": value.id,
+            "kind": value.kind,
+            "endpoint": value.endpoint,
+            "enabled": True,
+            "created_at": now,
+        }
 
     def enqueue(self, workspace_id: str, event: PushEventInput) -> int:
         with self.database.connection() as connection:
@@ -232,6 +245,13 @@ class PushService:
             connection.execute(
                 "DELETE FROM push_outbox WHERE status='failed' AND next_attempt_at<?",
                 (now - _FAILED_RETENTION_MS,),
+            )
+            connection.execute(
+                """
+                DELETE FROM push_outbox WHERE status='pending' AND created_at<?
+                  AND subscription_id IN (SELECT id FROM push_subscriptions WHERE kind<>'webhook')
+                """,
+                (now - _GATEWAY_PENDING_RETENTION_MS,),
             )
 
 

@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import socket
 import time
 
 import httpx
@@ -109,6 +110,7 @@ async def test_prune_removes_only_expired_terminal_rows(client):
     await service.dispatch_webhooks()
 
     now = int(time.time() * 1000)
+    service.subscribe("a", PushSubscriptionInput(id="device-1", kind="fcm", endpoint="token"))
     with database.connection() as connection:
         connection.execute(
             "UPDATE push_outbox SET delivered_at=? WHERE id=?", (now - 8 * 24 * 3600 * 1000, event_id)
@@ -124,10 +126,21 @@ async def test_prune_removes_only_expired_terminal_rows(client):
             " VALUES('fresh-failed','a','hook-1','t','{}','failed',12,?,0)",
             (now - 1000,),
         )
+        # Gateway rows never get delivered by this server; only the stale one
+        # expires, the fresh one still waits for an external gateway.
+        for row_id, created_at in (
+            ("old-gateway", now - 31 * 24 * 3600 * 1000),
+            ("fresh-gateway", now - 1000),
+        ):
+            connection.execute(
+                "INSERT INTO push_outbox(id,workspace_id,subscription_id,event_type,payload_json,status,"
+                "attempts,next_attempt_at,created_at) VALUES(?,'a','device-1','t','{}','pending',0,0,?)",
+                (row_id, created_at),
+            )
     await service.dispatch_webhooks()
     with database.connection() as connection:
         remaining = {row[0] for row in connection.execute("SELECT id FROM push_outbox")}
-    assert remaining == {"fresh-failed"}
+    assert remaining == {"fresh-failed", "fresh-gateway"}
 
 
 @pytest.mark.parametrize(
@@ -142,11 +155,21 @@ async def test_prune_removes_only_expired_terminal_rows(client):
         "gopher://example.com/x",
         "https://user:pass@example.com/hook",
         "https:///missing-host",
+        "http://[::1",
     ],
 )
 def test_unsafe_webhook_endpoints_are_rejected(endpoint):
     with pytest.raises(UnsafeWebhookEndpointError):
         validate_webhook_endpoint(endpoint)
+
+
+def test_resolver_failures_beyond_gaierror_are_unsafe_not_500(monkeypatch):
+    def boom(host, *args, **kwargs):
+        raise UnicodeError("idna label error")
+
+    monkeypatch.setattr(socket, "getaddrinfo", boom)
+    with pytest.raises(UnsafeWebhookEndpointError):
+        validate_webhook_endpoint("https://example.com/hook")
 
 
 def test_public_webhook_endpoint_passes():
