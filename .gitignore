@@ -118,6 +118,9 @@ app.*.map.json
 # Local build-time secrets injected via --dart-define-from-file (never commit)
 /env.json
 
+# Folder-sync conflict copies ("<name>_冲突文件_<user>_<timestamp>.<ext>")
+*_冲突文件_*
+
 /.workbuddy/
 /.codex/
 /.agents/

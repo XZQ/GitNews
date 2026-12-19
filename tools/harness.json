@@ -111,7 +111,7 @@
       "timeoutSeconds": 300
     },
     "repo.portability-check": {
-      "description": "Reject machine-local test paths and duplicate Xcode object definitions.",
+      "description": "Reject machine-local test paths, duplicate Xcode object definitions, and folder-sync conflict copies.",
       "kind": "powershell",
       "script": "tools/check_repository_portability.ps1",
       "arguments": [
