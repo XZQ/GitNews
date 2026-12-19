@@ -22,6 +22,8 @@
 
 ### Changed
 
+- 全项目复查第二轮(2026-12-19):`SyncService.push` 改为每批一次分块 SELECT + 一次 `sync_clock` 更新(替代逐记录 SELECT/UPDATE);webhook 投递结果在一个事务内持久化,同一端点每批只做一次 DNS 复查;新增 push 订阅与出队索引;WAL 只在初始化设置、sync 迁移先做廉价检查再进入写事务;四个 RSS 源并行抓取;AI 额度 14 天清理移到启动时;代理配置校验在构造时完成一次。
+- 全项目复查第二轮(2026-12-19)工程边界:Ruff 启用 PL/BLE(现有 4 处 `# noqa` 真正生效,移除 2 处本就允许的冗余标注,3 个魔法数字命名化);并发协调、httpx mock 与网关订阅等重复测试脚手架收敛到 `conftest.py`;补 `POST /v1/ingest/run` 与 `GET /v1/gharchive/trends` 200 路径测试;新增 `server/.dockerignore`,Dockerfile 基础镜像按 digest 固定;`check_repository_portability.ps1` 检测同步盘 `*_冲突文件_*` 副本(ASCII 码点正则)并把全部发现合并为一条错误,`.gitignore` 忽略该模式,新增对应 Dart 契约测试。
 - 全项目复查(2026-12-19):`server/compose.yaml` 透传 `GITHUB_NEWS_SCHEDULER_ENABLED`/`GITHUB_NEWS_INGEST_INTERVAL`/`GITHUB_NEWS_PUSH_INTERVAL`/`GITHUB_NEWS_REQUEST_TIMEOUT`/`GITHUB_NEWS_WEBHOOK_ALLOW_PRIVATE`/`GITHUB_NEWS_CORS_ORIGINS`(原先写死或缺失,README 声称可通过 Compose `.env` 设置的项实际无法生效);`Settings.master_key` 加 `repr=False`,`repr(Settings)` 不再泄露密钥;`server/README.md` 新增环境变量配置表,本地/Compose 启动示例改为生成真实随机密钥(照抄占位值会被启动校验拒绝)。
 - 全项目复查(2026-12-19)文档对齐代码:README/产品方案的首页移动端区块数由"8+1=9"改为"7+1=8"(五条雷达主题卡已删);README/RUN/CONTRIBUTING 的"等价底层命令"改为真实门禁命令并注明完整清单以 `tools/harness.json` 为准;CONTRIBUTING 更新 SDK 最低版本、`lib/app/` 目录树、`dart format lib test` 与 `uv sync --locked --all-groups`,并移除已不存在的客户端"LLM Key"描述;RUN/产品方案的托盘刷新时机改为"进程常驻(含托盘隐藏)";docs 索引补 `ui_design/` 与 `ai_digest_model_providers.md`。
 - 全项目清扫(2026-11-15):AI 资讯分类标签、「已关注」、深度报告指标 delta、桌面仓库表分类兜底、MaterialApp 窗口标题等硬编码文案接入 i18n(分类展示统一走 `tr(labelKey)`,中文 label 仅留作搜索索引);监控告警改在 SQL 层过滤归档行,首页近期告警预览 capped 为 5 条(未读计数与全部已读仍作用全量)。
@@ -46,6 +48,7 @@
 
 ### Removed
 
+- 全项目复查第二轮(2026-12-19):仅测试/工具使用的 `FeedIngestor.persist` 与从未读取的 `app.state.scheduler`;零引用的一次性格式迁移脚本 `tools/format/*.py` 与被 `tools/icons/generate_branch_pulse_icon.py` 取代的 `tools/generate_app_icon.py`;已完全合并进 main 的 BaiduSync 冲突分支 `main_冲突文件_XZQ_20261124101106`(本地)。
 - 全项目复查(2026-12-19):零引用的 `LocalTrendingRepository`;详情页重构后无任何显示方的三张 `assets/ai_news/article_*.png`(约 305 KB,随每个安装包分发)及其 pubspec 资产声明;`ai_news_page_scroll_test` 中针对这三张图的无效 `precacheImage`。
 - 深度核实(2026-11-15):删除中窗口总览的伪造指标 widget(`home_tablet_metrics_row.dart`/`home_today_stack.dart`)与产生 demo 数据的死归档 `home_chart_models.dart`(及其测试)、孤儿 `DemoData.generateStarTrend`;删除 177 个零引用 i18n key(zh/en 同步,985→808,独立脚本+抽查核实);删除死 provider `discoverFreshnessProvider`/`monitorFreshnessProvider`/`projectFreshnessProvider`/`trendingFreshnessProvider`/`repoDetailDigestProvider`(后者测试改测 live provider);删除孤儿资产 `detail_memory_sync_hero.png`(1.3MB)。
 - 全项目清扫(2026-11-15)死代码清理:零引用 widget `AppLogo`/`MiniBars`/`Sparkline`(整文件 `mini_charts.dart`)/`ProfileCollectListCard`/`ProfileMonitorListCard`/`ProfileSettingsListCard`/`AiNewsDetailLanguageCard`/`DragRegionSpacer`/`HomeLegendDot`/`RepoPill`、死枚举 `TechStack`,以及 6 个零引用 provider(`localMonitorRepositoryProvider`/`localRepoDetailRepositoryProvider`/`localTechHotspotRepositoryProvider`/`localTrendingRepositoryProvider`/`techHotspotFreshnessProvider`/`filteredFeaturedProfilesProvider`);删除自声明可删的跳转桩 `design-qa.md`。
@@ -55,6 +58,8 @@
 
 ### Fixed
 
+- 全项目复查第二轮(2026-12-19)服务端:`GET /v1/news?source=` 同时接受 `/v1/news/sources` 广告的 id(行内只存显示名,原先按 id 过滤返回空);webhook 订阅的畸形 URL(如 `http://[::1`)与 `getaddrinfo` 的非 `gaierror` 异常统一返回 400 而非 500;订阅响应不再回显调用方提供的 secret;无网关确认的 fcm/apns/wns outbox 行 30 天后清理,不再无限增长。
+- 全项目复查第二轮(2026-12-19)文档:为 13 份已完成的 exec 计划、审计、UI 规格与账号规划补"历史快照"标注(`docs/README.md` 此前声称存在);README 缓存表补 2 天资讯保留窗口;RUN 记录仅本地验收用的 `UI_AUDIT_SHORTCUTS`;AI HOT User-Agent 版本号 1.5→1.6。
 - 全项目复查(2026-12-19):修正 `home_mobile_body.dart`/`home_mobile_radar_overview.dart` 中与实际构建顺序不符的注释(首页区块数、Agent 榜位置、雷达摘要块数)。
 - 深度核实(2026-11-15):中窗口(600–1024px)总览不再渲染写死的伪造指标,改为纯真实数据(当前热点 + 真实 Star 趋势图 + 主题/贡献者);`ProfileOverviewListCard` 计数改接本机真实内容状态(收藏/关注/监控/启用规则),不再用示例数字。托盘烟测关闭后追加窗口隐藏断言(`MainWindowHandle`),窗口未真正隐藏即失败;force-push 后格式检查 base 不可达时降级为工作区检查(不再误红);CI `push` 限定 `branches:[main]`,PR 分支不再重复跑两份完整 CI。核实纠正:`app_links` 实为 supabase_flutter 的 OAuth 深链传递依赖,不可移除(已在 pubspec 加注)。
 - 全项目清扫(2026-11-15):Windows 原生 `WM_FONTCHANGE` 处理补空指针守卫(销毁阶段控制器置空后收到字体变更广播不再崩溃);`env.example.json` 由已废弃的服务端模型密钥改为客户端实际读取的 dart-define 键;`docs/ai_digest_model_providers.md` 重写为当前发布方代理架构(模型密钥仅服务端持有);修正 RUN 目录树(补 `lib/app/` 与 `webview/`、删已迁出的 `features/home/`)、docs 索引版本号(1.5.0+5→1.6.0+6)、移动首 Tab 名称(总览→首页)、README 技术栈表删除不存在的 `cached_network_image`、合并 CHANGELOG 重复的 Removed 段。
