@@ -34,6 +34,9 @@ SOURCES = (
 # Rows store the display name; /v1/news/sources advertises the id, so the
 # filter must accept the id clients actually see.
 _SOURCE_NAME_BY_ID = {source.id: source.name for source in SOURCES}
+# Feeds that fall back to the full article body can carry megabytes of HTML.
+# Clients show a summary, and 20 items of 32 KiB still fit the 1 MiB push cap.
+_MAX_SUMMARY_LENGTH = 32 * 1024
 
 
 class FeedIngestor:
@@ -84,6 +87,8 @@ class FeedIngestor:
                   category=excluded.category, url=excluded.url,
                   published_at=excluded.published_at, content_hash=excluded.content_hash,
                   updated_at=excluded.updated_at
+                WHERE COALESCE(news_items.content_hash,'')<>excluded.content_hash
+                   OR news_items.published_at<>excluded.published_at
                 """,
                 (
                     item.id,
@@ -131,9 +136,15 @@ def parse_feed(payload: bytes, source: FeedSource) -> list[NewsItem]:
 def _parse_node(node: ET.Element, source: FeedSource, *, atom: bool) -> NewsItem:
     values = {_local_name(child.tag): child for child in node}
     title = _text(values.get("title")) or "Untitled"
-    summary = _clean(_text(values.get("summary")) or _text(values.get("description")))
-    link_node = values.get("link")
-    url = (link_node.get("href") if atom and link_node is not None else _text(link_node)) or ""
+    # Atom entries often carry only <content>; RSS falls back from <description>
+    # to content:encoded. Without these the item would be stored without text.
+    summary = _clean(
+        _text(values.get("summary"))
+        or _text(values.get("description"))
+        or _text(values.get("content"))
+        or _text(values.get("encoded"))
+    )
+    url = _entry_url(node, atom=atom)
     published = _text(values.get("published")) or _text(values.get("updated")) or _text(values.get("pubDate"))
     published_at = _parse_time(published)
     stable = url or f"{title}:{published_at}"
@@ -141,12 +152,32 @@ def _parse_node(node: ET.Element, source: FeedSource, *, atom: bool) -> NewsItem
     return NewsItem(
         id=item_id,
         title=html.unescape(title.strip()),
-        summary=summary,
+        summary=summary[:_MAX_SUMMARY_LENGTH],
         source=source.name,
         category=source.category,
         url=url.strip(),
         published_at=published_at,
     )
+
+
+def _entry_url(node: ET.Element, *, atom: bool) -> str:
+    links = [child for child in node if _local_name(child.tag) == "link"]
+    if not atom:
+        # RSS 2.0 keeps the article URL as the text of <link>. A feed may also
+        # repeat it as <atom:link rel="alternate" .../> (href only); other
+        # atom:link relations (self, hub) must never become the URL.
+        for link in links:
+            text = _text(link)
+            if text:
+                return text
+    # Atom: only rel="alternate", or a link without rel, is the page a person
+    # would open; rel="replies"/"enclosure"/"self" point somewhere else.
+    for link in links:
+        if (link.get("rel") or "alternate").lower() == "alternate":
+            href = (link.get("href") or "").strip()
+            if href:
+                return href
+    return ""
 
 
 def _local_name(tag: str) -> str:

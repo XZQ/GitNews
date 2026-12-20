@@ -1,3 +1,4 @@
+import socket
 import threading
 from contextlib import contextmanager
 from pathlib import Path
@@ -12,6 +13,26 @@ from app.db import Database
 from app.feeds import FeedIngestor
 from app.main import create_app
 from app.models import NewsItem
+
+
+@pytest.fixture(autouse=True)
+def public_example_dns(monkeypatch):
+    """Resolve the documentation host without touching the network.
+
+    Webhook validation resolves the host and rejects non-public addresses, so
+    the suite must not depend on real DNS for ``example.com`` (offline or
+    sinkholing resolvers would turn the happy paths into 400s). Every other host
+    still uses the system resolver, which keeps the literal private-address
+    assertions meaningful.
+    """
+    real_getaddrinfo = socket.getaddrinfo
+
+    def getaddrinfo(host, *args, **kwargs):
+        if host == "example.com":
+            return [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("93.184.216.34", 0))]
+        return real_getaddrinfo(host, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
 
 
 @pytest.fixture

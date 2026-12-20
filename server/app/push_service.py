@@ -11,7 +11,7 @@ import httpx
 
 from .db import Database, json_text, parse_json
 from .models import PushEventInput, PushSubscriptionInput
-from .webhook_security import UnsafeWebhookEndpointError, validate_webhook_endpoint
+from .webhook_security import PinnedWebhookEndpoint, UnsafeWebhookEndpointError, validate_webhook_endpoint
 
 # Dead-letter after this many attempts instead of retrying dead endpoints forever.
 _MAX_ATTEMPTS = 12
@@ -19,10 +19,11 @@ _MAX_ATTEMPTS = 12
 # operator inspection, then prune so the outbox cannot grow without bound.
 _DELIVERED_RETENTION_MS = 7 * 24 * 3600 * 1000
 _FAILED_RETENTION_MS = 30 * 24 * 3600 * 1000
-# Gateway rows (fcm/apns/wns) stay pending until a delivery gateway acks them.
-# Without a gateway they would pile up forever; a month-old notification is no
-# longer worth delivering, so expire them like failed rows.
-_GATEWAY_PENDING_RETENTION_MS = _FAILED_RETENTION_MS
+# Gateway rows (fcm/apns/wns) and rows of disabled subscriptions are never
+# dispatched by this server. Without a gateway or a re-subscription they would
+# pile up forever; a month-old notification is no longer worth delivering, so
+# expire them like failed rows.
+_UNDELIVERABLE_RETENTION_MS = _FAILED_RETENTION_MS
 
 
 class SubscriptionOwnershipError(Exception):
@@ -68,7 +69,7 @@ class PushService:
                 (value.id, workspace_id, value.kind, value.endpoint, value.secret, now),
             )
             owner = connection.execute(
-                "SELECT workspace_id FROM push_subscriptions WHERE id=?",
+                "SELECT workspace_id,created_at FROM push_subscriptions WHERE id=?",
                 (value.id,),
             ).fetchone()
         if owner is not None and owner["workspace_id"] != workspace_id:
@@ -81,8 +82,23 @@ class PushService:
             "kind": value.kind,
             "endpoint": value.endpoint,
             "enabled": True,
-            "created_at": now,
+            # An update (including re-enabling a disabled subscription) must
+            # not reset the creation time, so report what the upsert kept.
+            "created_at": owner["created_at"] if owner is not None else now,
         }
+
+    def unsubscribe(self, workspace_id: str, subscription_id: str) -> bool:
+        """Disable a subscription of this workspace; False when no such id exists.
+
+        The row is kept (outbox rows reference it) and re-subscribing with the
+        same id re-enables it, so this is an update rather than a delete.
+        """
+        with self.database.connection() as connection:
+            changed = connection.execute(
+                "UPDATE push_subscriptions SET enabled=0 WHERE id=? AND workspace_id=?",
+                (subscription_id, workspace_id),
+            ).rowcount
+        return changed == 1
 
     def enqueue(self, workspace_id: str, event: PushEventInput) -> int:
         with self.database.connection() as connection:
@@ -180,19 +196,20 @@ class PushService:
         # One DNS check per endpoint per batch: getaddrinfo blocks, and rows
         # for the same subscription would otherwise re-resolve identically.
         unsafe_endpoints: set[str] = set()
-        safe_endpoints: set[str] = set()
+        # Each validated endpoint maps to the route its delivery must take
+        # (None when private targets are allowed and delivery stays direct).
+        routes: dict[str, PinnedWebhookEndpoint | None] = {}
         async with httpx.AsyncClient(timeout=self.timeout_seconds, transport=self.transport) as client:
             for row in rows:
                 endpoint = row["endpoint"]
-                if endpoint not in safe_endpoints and endpoint not in unsafe_endpoints:
+                if endpoint not in routes and endpoint not in unsafe_endpoints:
                     # Re-validate at delivery time: DNS may have changed since
                     # subscription (rebinding), and unsafe targets are
                     # dead-lettered instead of retried.
                     try:
-                        await asyncio.to_thread(
+                        routes[endpoint] = await asyncio.to_thread(
                             validate_webhook_endpoint, endpoint, allow_private=self.allow_private_webhooks
                         )
-                        safe_endpoints.add(endpoint)
                     except UnsafeWebhookEndpointError:
                         unsafe_endpoints.add(endpoint)
                 if endpoint in unsafe_endpoints:
@@ -211,7 +228,7 @@ class PushService:
                         row["secret"].encode(), body, hashlib.sha256
                     ).hexdigest()
                 try:
-                    response = await client.post(endpoint, content=body, headers=headers)
+                    response = await _post(client, endpoint, routes[endpoint], body, headers)
                     response.raise_for_status()
                     marks.append(("delivered", row["id"], 0))
                     delivered += 1
@@ -258,10 +275,40 @@ class PushService:
             connection.execute(
                 """
                 DELETE FROM push_outbox WHERE status='pending' AND created_at<?
-                  AND subscription_id IN (SELECT id FROM push_subscriptions WHERE kind<>'webhook')
+                  AND subscription_id IN(
+                    SELECT id FROM push_subscriptions WHERE kind<>'webhook' OR enabled=0
+                  )
                 """,
-                (now - _GATEWAY_PENDING_RETENTION_MS,),
+                (now - _UNDELIVERABLE_RETENTION_MS,),
             )
+
+
+async def _post(
+    client: httpx.AsyncClient,
+    endpoint: str,
+    route: PinnedWebhookEndpoint | None,
+    body: bytes,
+    headers: dict[str, str],
+) -> httpx.Response:
+    """POST the signed body, connecting to the address that was just validated.
+
+    Resolving the hostname again at connect time would let DNS rebinding swap
+    in an internal address between the check and the connection, so the request
+    URL targets the pinned IP while the registered hostname still drives
+    virtual-host routing (``Host``) and the TLS handshake (SNI plus certificate
+    check; verification stays on). ``route`` is None when private targets are
+    allowed; those deliveries keep the direct POST.
+    """
+    if route is None:
+        return await client.post(endpoint, content=body, headers=headers)
+    request = client.build_request(
+        "POST",
+        route.url,
+        content=body,
+        headers={**headers, "Host": route.host},
+        extensions={"sni_hostname": route.sni_hostname} if route.sni_hostname else None,
+    )
+    return await client.send(request)
 
 
 def _now() -> int:

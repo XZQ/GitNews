@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import gzip
 import json
 import tempfile
@@ -11,12 +12,8 @@ from typing import Any, BinaryIO
 import httpx
 
 from .db import Database
-from .gharchive_hour import archive_filename_hour, normalize_hour
+from .gharchive_hour import NORMALIZED_HOUR_SQL, archive_filename_hour, normalize_hour
 from .models import GhArchiveTrend
-
-# Legacy databases stored GH Archive's unpadded filename hour. Normalize at
-# query time so existing rows remain readable without rewriting their keys.
-_NORMALIZED_HOUR_SQL = "substr(hour,1,11) || printf('%02d',CAST(substr(hour,12) AS INTEGER))"
 
 # Hard ceilings so a hostile or corrupt hour file cannot exhaust disk or memory.
 # Real hourly archives are ~30-150 MiB compressed and ~1-2 GiB decompressed.
@@ -30,6 +27,32 @@ class GhArchivePayloadTooLargeError(RuntimeError):
     """Raised when an hour archive exceeds the download or decompression ceiling."""
 
 
+class GhArchiveUpstreamError(RuntimeError):
+    """An upstream download failure that maps to a client-facing status, not a 500."""
+
+    def __init__(self, status_code: int, detail: str) -> None:
+        super().__init__(detail)
+        self.status_code = status_code
+        self.detail = detail
+
+
+# Upstream statuses are mapped instead of leaking as 500s.
+_NOT_FOUND = httpx.codes.NOT_FOUND.value
+_BAD_REQUEST = httpx.codes.BAD_REQUEST.value
+_BAD_GATEWAY = httpx.codes.BAD_GATEWAY.value
+
+
+# Ingesting a real hour (1-2 GiB of JSON) takes minutes of pure CPU. On the
+# event loop that would stall every other request, health checks included, so
+# the parse runs in a worker thread; only the download itself is asynchronous.
+def _upstream_error(status_code: int) -> GhArchiveUpstreamError:
+    if status_code == _NOT_FOUND:
+        # GH Archive publishes each hour with a delay; asking for the current
+        # or a future hour is a client mistake, not a server failure.
+        return GhArchiveUpstreamError(_NOT_FOUND, "GH Archive does not have this hour yet")
+    return GhArchiveUpstreamError(_BAD_GATEWAY, f"GH Archive returned HTTP {status_code}")
+
+
 class GhArchiveService:
     def __init__(self, database: Database, timeout_seconds: float = 30) -> None:
         self.database = database
@@ -41,17 +64,23 @@ class GhArchiveService:
         with tempfile.SpooledTemporaryFile(max_size=64 * 1024 * 1024) as buffer:
             downloaded = 0
             async with httpx.AsyncClient(timeout=self.timeout_seconds, follow_redirects=True) as client:
-                async with client.stream("GET", url) as response:
-                    response.raise_for_status()
-                    async for chunk in response.aiter_bytes():
-                        downloaded += len(chunk)
-                        if downloaded > _MAX_DOWNLOAD_BYTES:
-                            raise GhArchivePayloadTooLargeError(
-                                "gh archive download exceeds the size ceiling"
-                            )
-                        buffer.write(chunk)
+                try:
+                    async with client.stream("GET", url) as response:
+                        if response.status_code >= _BAD_REQUEST:
+                            raise _upstream_error(response.status_code)
+                        async for chunk in response.aiter_bytes():
+                            downloaded += len(chunk)
+                            if downloaded > _MAX_DOWNLOAD_BYTES:
+                                raise GhArchivePayloadTooLargeError(
+                                    "gh archive download exceeds the size ceiling"
+                                )
+                            buffer.write(chunk)
+                except httpx.RequestError as error:
+                    # Timeouts, refused connections and redirect loops are an
+                    # upstream outage; report it as such instead of a 500.
+                    raise GhArchiveUpstreamError(_BAD_GATEWAY, "GH Archive is unreachable") from error
             buffer.seek(0)
-            return self.ingest_gzip(hour, buffer)
+            return await asyncio.to_thread(self.ingest_gzip, hour, buffer)
 
     def ingest_gzip(self, hour: str, payload: BinaryIO) -> int:
         with gzip.GzipFile(fileobj=payload, mode="rb") as stream:
@@ -90,7 +119,7 @@ class GhArchiveService:
             # Replace the hour atomically: a crash between DELETE and INSERT
             # must not leave the hour half-empty until the next re-ingest.
             connection.execute("BEGIN IMMEDIATE")
-            connection.execute(f"DELETE FROM gharchive_stats WHERE {_NORMALIZED_HOUR_SQL}=?", (hour,))
+            connection.execute(f"DELETE FROM gharchive_stats WHERE {NORMALIZED_HOUR_SQL}=?", (hour,))
             for (repo, event_type), event_count in counts.items():
                 connection.execute(
                     """
@@ -109,7 +138,7 @@ class GhArchiveService:
         event_type: str | None,
         limit: int,
     ) -> list[GhArchiveTrend]:
-        clauses = [f"({_NORMALIZED_HOUR_SQL}) >= ?"]
+        clauses = [f"({NORMALIZED_HOUR_SQL}) >= ?"]
         args: list[object] = [normalize_hour(since_hour)]
         if event_type:
             clauses.append("event_type = ?")
@@ -118,7 +147,7 @@ class GhArchiveService:
             rows = connection.execute(
                 f"""
                 WITH canonical AS (
-                  SELECT *, {_NORMALIZED_HOUR_SQL} AS canonical_hour
+                  SELECT *, {NORMALIZED_HOUR_SQL} AS canonical_hour
                   FROM gharchive_stats WHERE {" AND ".join(clauses)}
                 ), latest AS (
                   SELECT *, ROW_NUMBER() OVER(

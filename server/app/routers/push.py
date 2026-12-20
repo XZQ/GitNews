@@ -26,6 +26,19 @@ def subscribe(
         raise HTTPException(status_code=400, detail=str(error)) from error
 
 
+@router.delete("/subscriptions/{subscription_id}")
+def unsubscribe(
+    subscription_id: str,
+    context: RequestContext = Depends(require_context),
+    service: PushService = Depends(push),
+) -> dict[str, object]:
+    if not service.unsubscribe(context.workspace_id, subscription_id):
+        # Unknown ids and ids of other workspaces look identical: existence in
+        # another workspace must not leak.
+        raise HTTPException(status_code=404, detail="subscription not found")
+    return {"id": subscription_id, "enabled": False}
+
+
 @router.post("/events")
 def create_event(
     value: PushEventInput,

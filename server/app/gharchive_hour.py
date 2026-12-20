@@ -3,6 +3,11 @@
 import re
 from datetime import datetime
 
+# Legacy databases stored GH Archive's unpadded filename hour (2026-1-2-3).
+# Every hour comparison goes through this expression so those rows remain
+# readable without rewriting their keys; db.py indexes the same expression.
+NORMALIZED_HOUR_SQL = "substr(hour,1,11) || printf('%02d',CAST(substr(hour,12) AS INTEGER))"
+
 
 def normalize_hour(value: str) -> str:
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}-\d{1,2}", value):

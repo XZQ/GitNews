@@ -34,6 +34,26 @@ def test_sync_and_push_payloads_are_size_limited(client, auth_headers):
     assert client.post("/v1/push/events", headers=auth_headers, json=event).status_code == 422
 
 
+def test_sync_rejects_nan_and_out_of_range_integers_as_422_not_500(client, auth_headers):
+    # The stdlib parser accepts NaN/Infinity tokens and arbitrary-size integers;
+    # either one would poison a stored row (JSONResponse cannot render NaN) or
+    # raise OverflowError at the SQLite bind, turning every later read into a 500.
+    json_headers = {**auth_headers, "Content-Type": "application/json"}
+    nan_body = (
+        '{"records":[{"namespace":"preferences","record_id":"nan",'
+        '"payload":{"x":NaN},"version":1,"updated_at":1}]}'
+    )
+    assert client.post("/v1/sync/push", headers=json_headers, content=nan_body).status_code == 422
+    overflowing = {
+        "records": [
+            {"namespace": "preferences", "record_id": "big", "payload": {}, "version": 2**63, "updated_at": 1}
+        ]
+    }
+    assert client.post("/v1/sync/push", headers=auth_headers, json=overflowing).status_code == 422
+    assert client.get("/v1/sync/pull", headers=auth_headers, params={"since": 2**63}).status_code == 422
+    assert client.get("/v1/news", headers=auth_headers, params={"since": 2**63}).status_code == 422
+
+
 def test_webhook_subscription_rejects_private_targets(client, auth_headers):
     subscription = {"id": "hook-1", "kind": "webhook", "endpoint": "http://169.254.169.254/meta-data/"}
     denied = client.put("/v1/push/subscriptions/hook-1", headers=auth_headers, json=subscription)

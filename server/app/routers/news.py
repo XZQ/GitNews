@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Query
 from ..auth import RequestContext, require_context
 from ..deps import feeds, ingestion
 from ..feeds import SOURCES, FeedIngestor
-from ..models import IngestResult, NewsItem
+from ..models import MAX_SQLITE_INT, IngestResult, NewsItem
 from ..runtime import IngestionService
 
 router = APIRouter(prefix="/v1", tags=["news"])
@@ -13,7 +13,7 @@ router = APIRouter(prefix="/v1", tags=["news"])
 def list_news(
     limit: int = Query(default=100, ge=1, le=500),
     source: str | None = None,
-    since: int | None = Query(default=None, ge=0),
+    since: int | None = Query(default=None, ge=0, le=MAX_SQLITE_INT),
     _: RequestContext = Depends(require_context),
     service: FeedIngestor = Depends(feeds),
 ) -> list[NewsItem]:

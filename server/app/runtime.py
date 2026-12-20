@@ -13,6 +13,10 @@ from .push_service import PushService
 
 logger = logging.getLogger(__name__)
 
+# One row is written per ingestion cycle (every few minutes); keep a bounded
+# operator history so the table does not grow for the life of the database.
+_MAX_INGEST_RUNS = 500
+
 
 class IngestionService:
     def __init__(self, database: Database, feeds: FeedIngestor, push: PushService) -> None:
@@ -87,6 +91,11 @@ class IngestionService:
                     started,
                     _now(),
                 ),
+            )
+            connection.execute(
+                "DELETE FROM ingest_runs WHERE rowid NOT IN("
+                "SELECT rowid FROM ingest_runs ORDER BY started_at DESC,rowid DESC LIMIT ?)",
+                (_MAX_INGEST_RUNS,),
             )
 
 

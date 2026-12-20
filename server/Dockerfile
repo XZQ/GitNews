@@ -14,4 +14,6 @@ COPY app ./app
 
 EXPOSE 8080
 VOLUME ["/data"]
-CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
+# --no-sync: the image already holds the locked production environment; a plain
+# `uv run` re-syncs the default (dev) groups and needs network access at start.
+CMD ["uv", "run", "--no-sync", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]

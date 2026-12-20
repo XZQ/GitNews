@@ -1,10 +1,16 @@
 from __future__ import annotations
 
+import math
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from .ai_enrichment_quota import prune_enrichment_usage
 from .ai_enrichment_service import AiEnrichmentService
@@ -18,6 +24,24 @@ from .push_service import PushService
 from .routers import ai_enrichment, collaboration, gharchive, news, push, sync
 from .runtime import IngestionService, Scheduler
 from .sync_service import SyncService
+
+
+def _json_safe(value: Any) -> Any:
+    """Keep an error body renderable: stringify NaN/Infinity, escape lone surrogates."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return repr(value)
+    if isinstance(value, str):
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError:
+            # A rejected lone surrogate is echoed in the error's own "input".
+            return value.encode("utf-8", "backslashreplace").decode("utf-8")
+        return value
+    if isinstance(value, dict):
+        return {key: _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    return value
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -62,6 +86,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.collaboration = CollaborationService(database)
     app.state.gharchive = GhArchiveService(database, resolved.request_timeout_seconds)
     app.state.ai_enrichment = AiEnrichmentService(database, resolved)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error_handler(request: Request, exc: RequestValidationError) -> Response:
+        # The default 422 body echoes the offending input. A NaN/Infinity token in
+        # it cannot be rendered as strict JSON, and a lone surrogate cannot be
+        # encoded as UTF-8; either would turn the client's rejected request into
+        # a 500. Fall back to a body with those values made renderable and keep
+        # every other validation error byte-for-byte default.
+        try:
+            return await request_validation_exception_handler(request, exc)
+        except ValueError:
+            return JSONResponse(
+                status_code=422, content={"detail": jsonable_encoder(_json_safe(exc.errors()))}
+            )
 
     @app.get("/health", response_model=HealthResponse, tags=["operations"])
     def health(request: Request) -> HealthResponse:

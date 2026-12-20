@@ -7,6 +7,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from .gharchive_hour import NORMALIZED_HOUR_SQL
+
 
 class Database:
     def __init__(self, path: Path) -> None:
@@ -96,14 +98,16 @@ class Database:
 
 
 def json_text(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    # allow_nan=False keeps stored payloads strict JSON; Starlette can no longer
+    # render a document containing NaN/Infinity (it would 500 on every read).
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True, allow_nan=False)
 
 
 def parse_json(value: str) -> Any:
     return json.loads(value)
 
 
-_SCHEMA = """
+_SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS ai_enrichment_usage (
   day TEXT NOT NULL,
   subject TEXT NOT NULL,
@@ -203,6 +207,8 @@ CREATE TABLE IF NOT EXISTS gharchive_stats (
   PRIMARY KEY(hour, repo, event_type)
 );
 CREATE INDEX IF NOT EXISTS idx_gharchive_repo ON gharchive_stats(repo, hour DESC);
+CREATE INDEX IF NOT EXISTS idx_gharchive_hour_normalized
+  ON gharchive_stats({NORMALIZED_HOUR_SQL}, event_type);
 
 CREATE TABLE IF NOT EXISTS ingest_runs (
   id TEXT PRIMARY KEY,

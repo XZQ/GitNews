@@ -3,23 +3,54 @@ from __future__ import annotations
 import json
 from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 from .gharchive_hour import normalize_hour
 
 # Bound stored payload sizes: sync records are small preference/entity snapshots,
 # push events fan out to every subscription and must not amplify unbounded blobs.
 # The push ceiling stays generous because ingestion batches up to 20 feed items
-# whose RSS summaries are not truncated.
+# whose summaries are capped at 32 KiB each.
 _MAX_SYNC_PAYLOAD_BYTES = 64 * 1024
 _MAX_PUSH_PAYLOAD_BYTES = 1024 * 1024
 
+# SQLite integers are signed 64-bit; a larger value raises OverflowError (a 500)
+# at bind time, so bound every caller-supplied integer here instead.
+MAX_SQLITE_INT = 2**63 - 1
+
 
 def _check_payload_size(value: dict[str, Any], limit: int) -> dict[str, Any]:
-    size = len(json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    # allow_nan=False: the request parser accepts NaN/Infinity tokens, but storing
+    # them makes JSONResponse rendering fail (500) on every later read.
+    size = len(json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8"))
     if size > limit:
         raise ValueError(f"payload exceeds {limit} bytes")
     return value
+
+
+def _ensure_encodable(value: Any) -> None:
+    # JSON accepts escaped lone surrogates ("\ud800"). SQLite raises on them at
+    # write time, which would surface as a 500 after the request was accepted,
+    # so reject them here as ordinary validation failures (422).
+    if isinstance(value, str):
+        value.encode("utf-8")
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            _ensure_encodable(key)
+            _ensure_encodable(item)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            _ensure_encodable(item)
+
+
+class RequestModel(BaseModel):
+    """Base for every client-supplied model: text must be storable as UTF-8."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _reject_unencodable_text(cls, value: Any) -> Any:
+        _ensure_encodable(value)
+        return value
 
 
 GhArchiveHour = Annotated[
@@ -46,13 +77,13 @@ class IngestResult(BaseModel):
     errors: list[str] = Field(default_factory=list)
 
 
-class SyncRecordInput(BaseModel):
+class SyncRecordInput(RequestModel):
     namespace: str = Field(min_length=1, max_length=80)
     record_id: str = Field(min_length=1, max_length=200)
     payload: dict[str, Any] = Field(default_factory=dict)
-    version: int = Field(ge=1)
+    version: int = Field(ge=1, le=MAX_SQLITE_INT)
     deleted: bool = False
-    updated_at: int = Field(gt=0)
+    updated_at: int = Field(gt=0, le=MAX_SQLITE_INT)
 
 
 class SyncPushRequest(BaseModel):
@@ -80,22 +111,22 @@ class SyncPushResult(BaseModel):
     conflicts: list[SyncRecord]
 
 
-class WorkspaceMemberInput(BaseModel):
+class WorkspaceMemberInput(RequestModel):
     member_id: str = Field(min_length=1, max_length=120)
     display_name: str = Field(min_length=1, max_length=120)
     role: Literal["owner", "editor", "viewer"] = "viewer"
 
 
-class AnnotationInput(BaseModel):
+class AnnotationInput(RequestModel):
     id: str = Field(min_length=1, max_length=120)
     item_id: str = Field(min_length=1, max_length=200)
     author_id: str = Field(min_length=1, max_length=120)
     body: str = Field(min_length=1, max_length=5000)
-    version: int = Field(ge=1)
-    updated_at: int = Field(gt=0)
+    version: int = Field(ge=1, le=MAX_SQLITE_INT)
+    updated_at: int = Field(gt=0, le=MAX_SQLITE_INT)
 
 
-class PushSubscriptionInput(BaseModel):
+class PushSubscriptionInput(RequestModel):
     id: str = Field(min_length=1, max_length=120)
     kind: Literal["webhook", "fcm", "apns", "wns"]
     endpoint: str = Field(max_length=2000)
@@ -110,7 +141,7 @@ class PushSubscriptionInput(BaseModel):
         return text
 
 
-class PushEventInput(BaseModel):
+class PushEventInput(RequestModel):
     event_type: str = Field(min_length=1, max_length=120)
     payload: dict[str, Any]
 
@@ -120,7 +151,7 @@ class PushEventInput(BaseModel):
         return _check_payload_size(value, _MAX_PUSH_PAYLOAD_BYTES)
 
 
-class GhArchiveIngestRequest(BaseModel):
+class GhArchiveIngestRequest(RequestModel):
     hour: GhArchiveHour
 
 
