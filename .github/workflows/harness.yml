@@ -24,8 +24,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      # 固定版本不得低于 v2.24.0：v2.23 及更早在 Windows 上无条件调用 unzip，
+      # 而 windows-latest 自 2026-12 起的 Windows Server 2025 镜像不再自带 unzip，
+      # 安装步骤会以 exit 127 失败；v2.24.0 起缺少 unzip 时回退到系统 tar.exe。
       - name: Install Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           flutter-version: '3.44.9'
