@@ -47,7 +47,7 @@
 | 发现 | 6 小时 |
 | Agent Skills 排行 | 24 小时 |
 
-资讯条目本身按 2 天保留窗口清理（`CacheTtlConfig.newsRetention`），与上表的缓存有效期相互独立。
+资讯条目本身按 2 天保留窗口清理（`CacheTtlConfig.newsRetention`），与上表的缓存有效期相互独立：每次成功回源后，超过窗口未再出现的条目被删除；若最近一个窗口内没有任何成功回源（长期离线），过期缓存会保留到恢复联网、新数据落盘之后。已读提醒保留 30 天（`readReminderRetention`），未读提醒不自动清理。
 
 - SQLite 保存远端快照、每日观测和告警事件；SharedPreferences 保存非敏感的本机偏好与内容状态。
 - GitHub Token 使用 `flutter_secure_storage`，在 Windows 上由 DPAPI 保护；旧版明文 Token 会在首次读取时迁移并清理。
