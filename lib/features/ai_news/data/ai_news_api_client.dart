@@ -1,11 +1,8 @@
-import 'package:dio/dio.dart';
-
 import '../../../core/ai_hot/ai_hot_resource_cache.dart';
 import '../../../core/config/api_endpoints_config.dart';
 import '../../../core/config/cache_ttl_config.dart';
 import '../../../core/domain/data_freshness.dart';
 import '../../../core/errors/app_exception.dart';
-import '../../../core/storage/json_snapshot_cache_dao.dart';
 import '../domain/ai_hot_daily.dart';
 import '../domain/ai_hot_status.dart';
 import '../domain/ai_hot_topic.dart';
@@ -21,26 +18,14 @@ import 'dto/ai_news_item_dto.dart';
 class AiNewsApiClient {
   const AiNewsApiClient(this._resources);
 
-  /* 用共享 Dio 与 SQLite 快照缓存构造客户端。 */
-  factory AiNewsApiClient.create({required Dio dio, required JsonSnapshotCacheDao cache, DateTime Function()? now}) {
-    return AiNewsApiClient(AiHotResourceCache(dio: dio, cache: cache, now: now));
-  }
-
   static const String baseUrl = ApiEndpointsConfig.aiNewsBaseUrl;
 
   // REST/RSS 条件请求与快照缓存。
   final AiHotResourceCache _resources;
 
-  /* 读取精选或最近 7 天公开池条目。 */
-  Future<DataResult<AiNewsListResponseDto>> fetchItems({String? category, DateTime? since, String? query, String? cursor, bool selectedOnly = true, bool force = false}) async {
-    final parameters = <String, Object?>{
-      'mode': selectedOnly ? 'selected' : 'all',
-      'take': 50,
-      if (category != null) 'category': category,
-      if (since != null) 'since': since.toUtc().toIso8601String(),
-      if (query != null && query.trim().length >= 2) 'q': query.trim(),
-      if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
-    };
+  /* 读取精选流条目;应用只消费精选流,分类与游标由服务端过滤。 */
+  Future<DataResult<AiNewsListResponseDto>> fetchItems({String? category, String? cursor, bool force = false}) async {
+    final parameters = <String, Object?>{'mode': 'selected', 'take': 50, if (category != null) 'category': category, if (cursor != null && cursor.isNotEmpty) 'cursor': cursor};
     final result = await _resources.getObject(url: ApiEndpointsConfig.aiNewsItemsPath, queryParameters: parameters, ttl: CacheTtlConfig.aiNews, force: force);
     return result.map(AiNewsListResponseDto.fromJson);
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../shared/utils/format_compact_count.dart';
 import '../../../core/domain/repo_entity.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
@@ -158,14 +159,4 @@ class _HotRepoRow extends StatelessWidget {
 }
 
 /* 把仓库指标压缩为移动端短数字。 */
-String _shortNumber(int value) {
-  final absolute = value.abs();
-  final sign = value < 0 ? '-' : '';
-  if (absolute >= 1000000) {
-    return '$sign${(absolute / 1000000).toStringAsFixed(1)}M';
-  }
-  if (absolute >= 1000) {
-    return '$sign${(absolute / 1000).toStringAsFixed(1)}k';
-  }
-  return '$value';
-}
+String _shortNumber(int value) => formatCompactCount(value);

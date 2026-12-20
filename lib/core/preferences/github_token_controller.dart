@@ -79,14 +79,16 @@ class GitHubTokenController extends Notifier<GitHubTokenState> {
   *异步加载:从 secure storage 读取 Token,同时检查旧版 SharedPreferences 迁移。
   */
   Future<void> _migrateFromPrefsIfNeeded() async {
-    final stored = await _secure.read(key: _kKey);
+    // 与 setToken 同一口径:粘贴带来的首尾空白会让未迁移的旧值带空白入库,
+    // 表现为「已配置 Token」但所有请求鉴权失败。
+    final stored = (await _secure.read(key: _kKey))?.trim();
     if (stored != null && stored.isNotEmpty) {
       await _removeLegacyToken();
       _publish(GitHubTokenState(token: stored));
       return;
     }
     // 迁移:如果 secure storage 为空,检查旧版 SharedPreferences
-    final legacy = _preferences.getString(_kLegacyKey);
+    final legacy = _preferences.getString(_kLegacyKey)?.trim();
     if (legacy != null && legacy.isNotEmpty) {
       await _secure.write(key: _kKey, value: legacy);
       await _removeLegacyToken();

@@ -54,15 +54,7 @@ class _StaticLocalContentController extends LocalContentController {
   /* 返回无收藏、无监控的静态状态。 */
   @override
   LocalContentState build() {
-    return const LocalContentState(
-      bookmarkedRepos: {},
-      monitoredRepos: {},
-      monitoredSkills: {},
-      followedDevelopers: {},
-      monitorRules: [false, false, false, false],
-      repoSnapshots: {},
-      developerSnapshots: {},
-    );
+    return const LocalContentState(bookmarkedRepos: {}, monitoredRepos: {}, followedDevelopers: {}, monitorRules: [false, false, false, false], repoSnapshots: {}, developerSnapshots: {});
   }
 }
 

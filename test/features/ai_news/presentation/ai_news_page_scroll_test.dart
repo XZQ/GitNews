@@ -118,7 +118,7 @@ void main() {
           ),
           aiHotVersionProvider.overrideWith(
             (ref) async => const DataResult(
-              data: AiHotVersion(apiVersion: '1.4.0', skillVersion: '0.3.6', updatedAt: '2026-07-18', changelogUrl: 'https://aihot.virxact.com/changelog', recentChanges: []),
+              data: AiHotVersion(apiVersion: '1.4.0'),
               freshness: DataFreshness.freshCache,
             ),
           ),
@@ -198,7 +198,7 @@ void main() {
           ),
           aiHotVersionProvider.overrideWith(
             (ref) async => const DataResult(
-              data: AiHotVersion(apiVersion: '1.4.0', skillVersion: '0.3.6', updatedAt: '2026-07-21', changelogUrl: 'https://aihot.virxact.com/changelog', recentChanges: []),
+              data: AiHotVersion(apiVersion: '1.4.0'),
               freshness: DataFreshness.freshCache,
             ),
           ),
@@ -260,7 +260,7 @@ void main() {
           ),
           aiHotVersionProvider.overrideWith(
             (ref) async => const DataResult(
-              data: AiHotVersion(apiVersion: '1.4.0', skillVersion: '0.3.6', updatedAt: '2026-07-20', changelogUrl: 'https://aihot.virxact.com/changelog', recentChanges: []),
+              data: AiHotVersion(apiVersion: '1.4.0'),
               freshness: DataFreshness.freshCache,
             ),
           ),
@@ -277,7 +277,7 @@ void main() {
 
     expect(find.byType(AiNewsOverviewHeader), findsOneWidget);
 
-    await tester.tap(find.text(AiNewsCategory.paper.label));
+    await tester.tap(find.text(AppLocalizations(const Locale('zh', 'CN')).tr(AiNewsCategory.paper.labelKey)));
     await tester.pumpAndSettle();
 
     expect(find.byType(AiNewsOverviewHeader), findsNothing);

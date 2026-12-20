@@ -23,7 +23,8 @@ class AiNewsDayHeader extends StatelessWidget {
     final isCompact = Breakpoints.isCompact(context);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
+    // 按日历日回退一天;减 24 小时在夏令时切换日会落到前一天的 23:00。
+    final yesterday = DateTime(now.year, now.month, now.day - 1);
 
     final String label;
     if (date == today) {

@@ -46,6 +46,17 @@ void main() {
       expect(await secure.read(key: 'github_personal_access_token'), 'github_pat_1234567890');
     });
 
+    test('legacy token with surrounding whitespace migrates trimmed', () async {
+      // 粘贴带来的首尾空白若原样入库,表现为「已配置 Token」但所有请求鉴权失败。
+      final container = await _container({'github_personal_access_token': '  github_pat_1234567890 '});
+      container.read(githubTokenControllerProvider);
+      await _drainAsyncInit();
+
+      const secure = FlutterSecureStorage();
+      expect(container.read(githubTokenControllerProvider).maskedToken, 'gith...7890');
+      expect(await secure.read(key: 'github_personal_access_token'), 'github_pat_1234567890');
+    });
+
     test('should persist and clear token', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();

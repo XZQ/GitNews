@@ -23,7 +23,7 @@ void main() {
     await dao.upsertPage(
       category: null,
       cursor: null,
-      digest: AiNewsDigest(items: items, count: items.length, hasNext: false),
+      digest: AiNewsDigest(items: items, hasNext: false),
       now: DateTime.utc(2026, 7, 1),
     );
     container = ProviderContainer(overrides: [aiNewsCacheDaoProvider.overrideWithValue(dao)]);
@@ -75,7 +75,6 @@ void main() {
       cursor: null,
       digest: AiNewsDigest(
         items: [_item(200, title: '报告', summary: '人工智能模型发布', source: '研究%所')],
-        count: 1,
         hasNext: false,
       ),
       now: DateTime.utc(2026, 7, 1),

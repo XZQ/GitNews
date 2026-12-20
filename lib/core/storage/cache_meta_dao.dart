@@ -1,13 +1,17 @@
+import 'dart:math' as math;
+
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../errors/app_exception.dart';
 import '../utils/app_logger.dart';
+import 'json_snapshot_cache_dao.dart';
 
 /* 
 *通用 cache_key → last_fetched_at 映射。
 *任何「按查询走 TTL」的模块(如 AI 资讯分类列表)都用这张表记录
 *「我上次拉远端是什么时候」,从而决定要不要后台刷新。
-*payload_hash / ext1..ext3 是为后续版本预留的扩展字段。
+*payload_hash / ext1 / ext2 列沿用通用列名,实际分别存放 ETag、
+*Last-Modified 与验证失败标记;ext3 尚未使用。
 */
 class CacheMetaDao {
   CacheMetaDao(this._db);
@@ -150,8 +154,12 @@ class CacheMetaDao {
       if (keys.isEmpty) {
         return const [];
       }
-      final placeholders = List.filled(keys.length, '?').join(',');
-      await _db.delete(_table, where: 'cache_key IN ($placeholders)', whereArgs: keys);
+      // 分批删除,避免超长 IN 列表超过 SQLite 绑定变量上限。
+      for (var start = 0; start < keys.length; start += maxKeysPerStatement) {
+        final batch = keys.sublist(start, math.min(start + maxKeysPerStatement, keys.length));
+        final placeholders = List.filled(batch.length, '?').join(',');
+        await _db.delete(_table, where: 'cache_key IN ($placeholders)', whereArgs: batch);
+      }
       return keys;
     } catch (e) {
       AppLogger.warn('cacheMetaPrune', meta: {'error': e.runtimeType.toString()});

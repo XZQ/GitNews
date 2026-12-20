@@ -192,19 +192,34 @@ class ServerConnectionController extends Notifier<ServerConnectionState> {
 }
 
 /* 规范化服务器地址；保留挂载路径，拒绝凭据、查询和片段。 */
+// 服务器地址的长度上限:真实部署地址远短于此,超长输入只可能是误粘贴。
+const int _maxServerUrlLength = 2048;
+
 String normalizeServerBaseUrl(String raw) {
-  final uri = Uri.tryParse(raw.trim());
-  if (uri == null || !uri.hasAuthority || uri.host.isEmpty || uri.userInfo.isNotEmpty || uri.hasQuery || uri.hasFragment || (uri.scheme != 'http' && uri.scheme != 'https')) {
+  final trimmed = raw.trim();
+  final uri = Uri.tryParse(trimmed);
+  if (trimmed.length > _maxServerUrlLength ||
+      uri == null ||
+      !uri.hasAuthority ||
+      uri.host.isEmpty ||
+      uri.userInfo.isNotEmpty ||
+      uri.hasQuery ||
+      uri.hasFragment ||
+      (uri.scheme != 'http' && uri.scheme != 'https')) {
     throw const FormatException('Server URL must be absolute HTTP(S)');
   }
   final defaultPort = uri.scheme == 'https' ? 443 : 80;
   return Uri(scheme: uri.scheme, host: uri.host.toLowerCase(), port: uri.port == defaultPort ? null : uri.port, path: uri.normalizePath().path.replaceFirst(RegExp(r'/+$'), '')).toString();
 }
 
+// 标识只允许不含空白的可打印 ASCII:它要放进 X-Workspace-ID 请求头,
+// 非 ASCII 或控制字符会在 HTTP 层被拒绝,也会混进本地作用域键。
+final RegExp _identifierPattern = RegExp(r'^[\x21-\x7E]+$');
+
 /* 校验工作区和成员标识。 */
 String _identifier(String raw, String field) {
   final value = raw.trim();
-  if (value.isEmpty || value.length > 120) {
+  if (value.isEmpty || value.length > 120 || !_identifierPattern.hasMatch(value)) {
     throw FormatException('Invalid $field identifier');
   }
   return value;

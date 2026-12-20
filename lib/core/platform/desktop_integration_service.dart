@@ -124,7 +124,12 @@ class DesktopIntegrationService with WindowListener, TrayListener {
       _activeNotifications.add(notification);
       if (_activeNotifications.length > 20) {
         final oldest = _activeNotifications.removeAt(0);
-        await oldest.destroy();
+        // 回收旧通知失败不能连带拦下新通知的展示。
+        try {
+          await oldest.destroy();
+        } catch (_) {
+          AppLogger.warn('desktop.notificationDestroyFailed', meta: {'op': 'destroy'});
+        }
       }
       await notification.show();
     } catch (_) {

@@ -5,12 +5,13 @@ import '../../core/domain/repo_entity.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../utils/format_compact_count.dart';
 
 String repoStarChangeText(RepoEntity repo) {
   final delta = ObservedRepoGrowth.fromRepos([repo], days: repo.starDeltaDays).netChange;
   if (delta == null) return '—';
   final absolute = delta.abs();
-  final value = absolute >= 1000 ? '${(absolute / 1000).toStringAsFixed(1)}k' : '$absolute';
+  final value = formatCompactCount(absolute);
   return '${delta > 0
       ? '+'
       : delta < 0

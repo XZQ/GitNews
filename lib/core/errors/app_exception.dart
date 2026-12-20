@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 
 /* 
@@ -62,9 +64,7 @@ extension DioExceptionToApp on DioException {
           return AppException(kind: AppExceptionKind.notFound, cause: this);
         }
         if (code == 429) {
-          final ra = response?.headers.value('retry-after');
-          final secs = ra == null ? null : int.tryParse(ra);
-          return AppException(kind: AppExceptionKind.rateLimit, cause: this, meta: {'retryAfter': secs});
+          return AppException(kind: AppExceptionKind.rateLimit, cause: this, meta: {'retryAfter': retryAfterSeconds(response?.headers.value('retry-after'))});
         }
         if (code >= 500) {
           return AppException(kind: AppExceptionKind.server, cause: this, meta: {'statusCode': code});
@@ -79,6 +79,31 @@ extension DioExceptionToApp on DioException {
 }
 
 /* 
+*解析 Retry-After 响应头:既支持「秒数」也支持 HTTP 日期,统一换算成非负等待秒数;
+*缺失或无法解析时返回 null。
+*/
+int? retryAfterSeconds(String? raw, {DateTime? now}) {
+  final text = raw?.trim();
+  if (text == null || text.isEmpty) {
+    return null;
+  }
+  final seconds = int.tryParse(text);
+  if (seconds != null) {
+    return seconds < 0 ? 0 : seconds;
+  }
+  final DateTime retryAt;
+  try {
+    retryAt = HttpDate.parse(text);
+  } on HttpException {
+    return null;
+  } on FormatException {
+    return null;
+  }
+  final remaining = retryAt.difference(now ?? DateTime.now()).inSeconds;
+  return remaining < 0 ? 0 : remaining;
+}
+
+/*
 *`Object → AppException` 的兜底转换。
 *Notifier 内部 `AsyncValue.error` 可能携带任意 `Object`,
 *UI 层通过 `error.asAppException()` 统一拿到业务异常。

@@ -73,11 +73,11 @@ class AuthSessionController extends Notifier<AuthSessionState> {
   @override
   AuthSessionState build() {
     _repository = ref.watch(authRepositoryProvider);
-    _subscription?.cancel();
+    unawaited(_subscription?.cancel() ?? Future<void>.value());
     _subscription = _repository.identityChanges.listen(_handleIdentityChange);
     ref.onDispose(() {
       _disposed = true;
-      _subscription?.cancel();
+      unawaited(_subscription?.cancel() ?? Future<void>.value());
     });
     return AuthSessionState(capabilities: _repository.capabilities, identity: _repository.currentIdentity);
   }
@@ -162,7 +162,16 @@ class AuthSessionController extends Notifier<AuthSessionState> {
     if (_disposed) {
       return;
     }
-    state = AuthSessionState(capabilities: state.capabilities, identity: identity);
+    // 只合并身份,保留进行中的登录流程(已输入的邮箱、重发倒计时与错误提示):
+    // 令牌刷新同样会发出身份变化事件,不能把登录界面重置回初始状态。
+    state = AuthSessionState(
+      capabilities: state.capabilities,
+      identity: identity,
+      operation: state.operation,
+      pendingEmail: state.pendingEmail,
+      resendAvailableAt: state.resendAvailableAt,
+      failure: state.failure,
+    );
   }
 
   /* 本机倒计时之外不允许重复发送。 */

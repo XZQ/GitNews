@@ -42,4 +42,15 @@ void main() {
     expect(DiscoverQueries.peopleLogins, contains('karpathy'));
     expect(DiscoverQueries.peopleLogins.length, greaterThanOrEqualTo(8));
   });
+
+  test('slice 对非正数页码或每页数量返回空页而不是抛 RangeError', () {
+    const items = [1, 2, 3, 4, 5];
+
+    expect(DiscoverQueries.slice(items, page: 0, perPage: 2), isEmpty);
+    expect(DiscoverQueries.slice(items, page: -3, perPage: 2), isEmpty);
+    expect(DiscoverQueries.slice(items, page: 1, perPage: 0), isEmpty);
+    expect(DiscoverQueries.slice(items, page: 2, perPage: 2), [3, 4]);
+    expect(DiscoverQueries.slice(items, page: 3, perPage: 2), [5]);
+    expect(DiscoverQueries.slice(items, page: 4, perPage: 2), isEmpty);
+  });
 }

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_news/core/ai_hot/ai_hot_resource_cache.dart';
 import 'package:github_news/core/config/api_endpoints_config.dart';
 import 'package:github_news/core/di/providers.dart';
 import 'package:github_news/core/domain/data_freshness.dart';
@@ -47,7 +48,7 @@ class _NewsRepository implements AiNewsRepository {
       throw StateError('simulated offline');
     }
     return DataResult(
-      data: AiNewsDigest(items: [item], count: 1, hasNext: false),
+      data: AiNewsDigest(items: [item], hasNext: false),
       freshness: DataFreshness.live,
       validatedAt: item.publishedAt,
     );
@@ -126,7 +127,7 @@ void main() {
       final news = _NewsRepository(item)..fail = failDownload;
       final reminders = _ReminderDao(db.executor)..fail = !failDownload;
       final cache = JsonSnapshotCacheDao(db.executor, CacheMetaDao(db.executor));
-      final hot = RemoteAiHotRepository(AiNewsApiClient.create(dio: dio, cache: cache, now: () => now));
+      final hot = RemoteAiHotRepository(AiNewsApiClient(AiHotResourceCache(dio: dio, cache: cache, now: () => now)));
       var notices = 0;
       final container = ProviderContainer.test(
         overrides: [

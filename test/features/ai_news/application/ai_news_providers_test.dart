@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_news/core/config/cache_ttl_config.dart';
 import 'package:github_news/core/domain/data_freshness.dart';
 import 'package:github_news/core/storage/cache_meta_dao.dart';
 import 'package:github_news/core/storage/local_database.dart';
@@ -30,7 +31,7 @@ class _MockAiNewsRepository implements AiNewsRepository {
     if (pending != null) return pending!.future;
     lastCategoryArg = category;
     return DataResult(
-      data: AiNewsDigest(items: _stub, count: _stub.length, hasNext: false),
+      data: AiNewsDigest(items: _stub, hasNext: false),
       freshness: freshness,
       validatedAt: validatedAt,
     );
@@ -49,7 +50,7 @@ class _PagedAiNewsRepository implements AiNewsRepository {
     cursors.add(cursor);
     selectedOnlyValues.add(selectedOnly);
     return DataResult(
-      data: _pages[cursor] ?? const AiNewsDigest(items: [], count: 0, hasNext: false),
+      data: _pages[cursor] ?? const AiNewsDigest(items: [], hasNext: false),
       freshness: DataFreshness.live,
     );
   }
@@ -143,7 +144,7 @@ void main() {
     await dao.upsertPage(
       category: null,
       cursor: null,
-      digest: AiNewsDigest(items: [_item('cached')], count: 1, hasNext: false),
+      digest: AiNewsDigest(items: [_item('cached')], hasNext: false),
       now: now,
     );
     final repo = _MockAiNewsRepository([])..pending = Completer<DataResult<AiNewsDigest>>();
@@ -159,7 +160,7 @@ void main() {
     expect(container.read(aiNewsItemsNotifierProvider).value!.single.id, 'cached');
     repo.pending!.complete(
       DataResult(
-        data: AiNewsDigest(items: [_item('new')], count: 1, hasNext: false),
+        data: AiNewsDigest(items: [_item('new')], hasNext: false),
         freshness: DataFreshness.live,
       ),
     );
@@ -172,7 +173,7 @@ void main() {
     await dao.upsertPage(
       category: null,
       cursor: null,
-      digest: AiNewsDigest(items: [_item('cached')], count: 1, hasNext: false),
+      digest: AiNewsDigest(items: [_item('cached')], hasNext: false),
       now: now,
     );
     final container = makeContainer(_ThrowingAiNewsRepository(), clock: () => now);
@@ -205,7 +206,7 @@ void main() {
     await dao.upsertPage(
       category: null,
       cursor: null,
-      digest: AiNewsDigest(items: [_item('a')], count: 1, hasNext: false),
+      digest: AiNewsDigest(items: [_item('a')], hasNext: false),
       now: original,
     );
     final staleRepo = _MockAiNewsRepository([_item('a')])
@@ -231,7 +232,7 @@ void main() {
     final container = makeContainer(repo, clock: () => original.add(const Duration(minutes: 4)));
     await _pumpUntilSettled(container);
     expect(await dao.lastValidatedAt(), original);
-    expect(await dao.isFresh(category: null, cursor: null, ttl: aiNewsCacheTtl, now: original.add(const Duration(minutes: 6))), isFalse);
+    expect(await dao.isFresh(category: null, cursor: null, ttl: CacheTtlConfig.aiNews, now: original.add(const Duration(minutes: 6))), isFalse);
   });
 
   test('failed refresh inside TTL does not become fresh on reopen', () async {
@@ -239,7 +240,7 @@ void main() {
     await dao.upsertPage(
       category: null,
       cursor: null,
-      digest: AiNewsDigest(items: [_item('a')], count: 1, hasNext: false),
+      digest: AiNewsDigest(items: [_item('a')], hasNext: false),
       now: original,
     );
     final container = makeContainer(_ThrowingAiNewsRepository(), clock: () => original);
@@ -262,20 +263,10 @@ void main() {
     expect(repo.lastCategoryArg, AiNewsCategory.aiModels);
   });
 
-  test('filterAiNewsItems should match loaded item fields locally', () {
-    final items = [_item('a', title: 'OpenAI 发布新模型', titleEn: 'OpenAI launches model', source: 'OpenAI Blog'), _item('b', category: AiNewsCategory.industry, summary: '融资与行业动态升温', source: '36氪')];
-
-    expect(filterAiNewsItems(items, '').length, 2);
-    expect(filterAiNewsItems(items, 'openai'), [items.first]);
-    expect(filterAiNewsItems(items, '融资'), [items.last]);
-    expect(filterAiNewsItems(items, 'industry'), [items.last]);
-    expect(filterAiNewsItems(items, 'missing'), isEmpty);
-  });
-
   test('触底加载应使用 nextCursor 追加下一页', () async {
     final repo = _PagedAiNewsRepository({
-      null: AiNewsDigest(items: [for (var i = 0; i < aiNewsPageSize; i++) _item('head_$i')], count: aiNewsPageSize, hasNext: true, nextCursor: 'cursor_2'),
-      'cursor_2': AiNewsDigest(items: [_item('next_1'), _item('next_2')], count: 2, hasNext: false),
+      null: AiNewsDigest(items: [for (var i = 0; i < aiNewsPageSize; i++) _item('head_$i')], hasNext: true, nextCursor: 'cursor_2'),
+      'cursor_2': AiNewsDigest(items: [_item('next_1'), _item('next_2')], hasNext: false),
     });
     final container = makeContainer(repo);
     final sub = container.listen(aiNewsItemsNotifierProvider, (prev, next) {});
@@ -295,9 +286,9 @@ void main() {
 
   test('游标页全部重复时应继续请求直到出现新条目或到达终点', () async {
     final repo = _PagedAiNewsRepository({
-      null: AiNewsDigest(items: [for (var i = 0; i < aiNewsPageSize; i++) _item('head_$i')], count: aiNewsPageSize, hasNext: true, nextCursor: 'cursor_2'),
-      'cursor_2': AiNewsDigest(items: [_item('head_9')], count: 1, hasNext: true, nextCursor: 'cursor_3'),
-      'cursor_3': AiNewsDigest(items: [_item('next_1')], count: 1, hasNext: false),
+      null: AiNewsDigest(items: [for (var i = 0; i < aiNewsPageSize; i++) _item('head_$i')], hasNext: true, nextCursor: 'cursor_2'),
+      'cursor_2': AiNewsDigest(items: [_item('head_9')], hasNext: true, nextCursor: 'cursor_3'),
+      'cursor_3': AiNewsDigest(items: [_item('next_1')], hasNext: false),
     });
     final container = makeContainer(repo);
     final sub = container.listen(aiNewsItemsNotifierProvider, (prev, next) {});
@@ -314,7 +305,7 @@ void main() {
 
   test('远端缺少 nextCursor 时不应无限显示底部加载', () async {
     final repo = _PagedAiNewsRepository({
-      null: AiNewsDigest(items: [for (var i = 0; i < aiNewsPageSize; i++) _item('head_$i')], count: aiNewsPageSize, hasNext: true),
+      null: AiNewsDigest(items: [for (var i = 0; i < aiNewsPageSize; i++) _item('head_$i')], hasNext: true),
     });
     final container = makeContainer(repo);
     final sub = container.listen(aiNewsItemsNotifierProvider, (prev, next) {});

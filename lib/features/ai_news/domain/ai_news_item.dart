@@ -2,34 +2,39 @@
 // 字段对齐 `https://aihot.virxact.com/api/public/items` 的真实响应。
 library;
 
+// 时间字段缺失或无法解析时共用的 UTC 纪元哨兵(1970-01-01T00:00:00Z)。
+// 所有编解码共用这一个常量:各写各的 `fromMillisecondsSinceEpoch(0)` 会得到
+// 本地时区的 epoch,同一个「缺失」在不同入口比较起来并不相等。
+final DateTime aiNewsEpochSentinel = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+
+// 允许的最大未来偏差:feed 时区或时钟写错时 publishedAt 可能落在未来,
+// 超过一天的条目视为异常时间,丢弃且不参与「新资讯」判断,避免永远置顶并触发提醒。
+const Duration aiNewsMaxFutureDrift = Duration(days: 1);
+
 /* 
 *AI 动态分类。对应 API 的 `category` 字段。
 *5 个分类正好对应参考站底部 5 栏导航。
 */
 enum AiNewsCategory {
   // 新模型 / 模型版本更新。
-  aiModels('ai-models', '模型'),
+  aiModels('ai-models'),
 
   // AI 产品 / 应用 / 功能更新。
-  aiProducts('ai-products', '产品'),
+  aiProducts('ai-products'),
 
   // 论文 / 研究 / 基准测试。
-  paper('paper', '论文'),
+  paper('paper'),
 
   // 技巧 / 教程 / 工程实践。
-  tip('tip', '技巧'),
+  tip('tip'),
 
   // 行业动态 / 公司战略 / 投融资。
-  industry('industry', '行业');
+  industry('industry');
 
-  const AiNewsCategory(this.code, this.label);
+  const AiNewsCategory(this.code);
 
   // API 接口的字符串编码。
   final String code;
-
-  // 中文标签,仅用于本地搜索索引(让中文关键词可命中分类);
-  // 展示一律走 [labelKey] 的 i18n,不得直接渲染本字段。
-  final String label;
 
   // 展示标签的 i18n key,与设置页源管理共用同一套分类文案。
   String get labelKey => 'settings.ai_sources.category.$code';
@@ -145,10 +150,9 @@ class AiNewsItem {
 *一次拉取的页面结果。
 */
 class AiNewsDigest {
-  const AiNewsDigest({required this.items, required this.count, required this.hasNext, this.nextCursor});
+  const AiNewsDigest({required this.items, required this.hasNext, this.nextCursor});
 
   final List<AiNewsItem> items;
-  final int count;
   final bool hasNext;
   final String? nextCursor;
 }

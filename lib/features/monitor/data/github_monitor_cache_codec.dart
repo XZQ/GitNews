@@ -4,19 +4,25 @@ import '../../../core/github/github_repo_entity_codec.dart';
 import '../domain/entities.dart';
 import '../domain/monitor_repository.dart';
 
+/*
+*监控摘要快照的序列化。
+*
+*快照只保存仓库与检查状态;可见告警由应用层从持久化告警事件即时合并,
+*旧缓存里的 alerts 数组与 stats 中的 *Delta 键读取时直接忽略。
+*/
 Map<String, Object?> monitorDigestToJson(MonitorDigest digest) {
   return {
     'repos': digest.monitoredRepos.map(githubRepoEntityToJson).toList(),
-    'alerts': digest.alerts.map(_alertToJson).toList(),
     'stats': _statsToJson(digest.stats),
     'checks': {for (final entry in digest.checks.entries) entry.key: _checkToJson(entry.value)},
   };
 }
 
+/* 从快照还原摘要;告警列表固定为空,由应用层合并真实告警。 */
 MonitorDigest monitorDigestFromJson(Map<String, Object?> json) {
   return MonitorDigest(
     monitoredRepos: GitHubJson.list(json['repos']).map(githubRepoEntityFromJson).toList(),
-    alerts: GitHubJson.list(json['alerts']).map(_alertFromJson).toList(),
+    alerts: const [],
     stats: _statsFromJson(GitHubJson.map(json['stats'])),
     checks: {for (final entry in (json['checks'] == null ? <String, Object?>{} : GitHubJson.map(json['checks'])).entries) entry.key: _checkFromJson(GitHubJson.map(entry.value))},
   );
@@ -36,43 +42,15 @@ RepoCheckStatus _checkFromJson(Map<String, Object?> json) => RepoCheckStatus(
   failure: json['failure'] == null ? null : RepoCheckFailure.values.firstWhere((value) => value.name == json['failure'], orElse: () => RepoCheckFailure.unknown),
 );
 
-Map<String, Object?> _alertToJson(AlertEntity alert) {
-  return {'repoFullName': alert.repoFullName, 'metric': alert.metric, 'value': alert.value, 'time': alert.time, 'severity': alert.severity.name};
-}
-
-AlertEntity _alertFromJson(Object? raw) {
-  final json = GitHubJson.map(raw);
-  return AlertEntity(
-    repoFullName: GitHubJson.string(json['repoFullName']),
-    metric: GitHubJson.string(json['metric']),
-    value: GitHubJson.string(json['value']),
-    time: GitHubJson.string(json['time']),
-    severity: AlertSeverity.values.firstWhere((severity) => severity.name == GitHubJson.string(json['severity']), orElse: () => AlertSeverity.info),
-  );
-}
-
 Map<String, Object?> _statsToJson(MonitorStats stats) {
-  return {
-    'monitoredCount': stats.monitoredCount,
-    'monitoredDelta': stats.monitoredDelta,
-    'unreadAlertCount': stats.unreadAlertCount,
-    'unreadAlertDelta': stats.unreadAlertDelta,
-    'triggeredTodayCount': stats.triggeredTodayCount,
-    'triggeredTodayDelta': stats.triggeredTodayDelta,
-    'totalAlertCount': stats.totalAlertCount,
-    'totalAlertDelta': stats.totalAlertDelta,
-  };
+  return {'monitoredCount': stats.monitoredCount, 'unreadAlertCount': stats.unreadAlertCount, 'triggeredTodayCount': stats.triggeredTodayCount, 'totalAlertCount': stats.totalAlertCount};
 }
 
 MonitorStats _statsFromJson(Map<String, Object?> json) {
   return MonitorStats(
     monitoredCount: GitHubJson.intValue(json['monitoredCount']),
-    monitoredDelta: GitHubJson.intValue(json['monitoredDelta']),
     unreadAlertCount: GitHubJson.intValue(json['unreadAlertCount']),
-    unreadAlertDelta: GitHubJson.intValue(json['unreadAlertDelta']),
     triggeredTodayCount: GitHubJson.intValue(json['triggeredTodayCount']),
-    triggeredTodayDelta: GitHubJson.intValue(json['triggeredTodayDelta']),
     totalAlertCount: GitHubJson.intValue(json['totalAlertCount']),
-    totalAlertDelta: GitHubJson.intValue(json['totalAlertDelta']),
   );
 }

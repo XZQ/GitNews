@@ -27,23 +27,21 @@ class DiscoverSegmented extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     if (compact) {
-      // 移动端按设计稿固定三类入口;「官方内容」汇总官方账号与知名人士。
-      final compactItems = _items;
       return SizedBox(
         height: 44,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
           child: Row(
             children: [
-              for (var i = 0; i < compactItems.length; i++) ...[
+              for (var i = 0; i < _items.length; i++) ...[
                 if (i > 0) const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: _CompactSegmentChip(
-                    selected: value == compactItems[i].value,
-                    label: l10n.tr('discover.tab.${compactItems[i].value}.compact'),
+                    selected: value == _items[i].value,
+                    label: l10n.tr('discover.tab.${_items[i].value}.compact'),
                     onTap: () {
-                      if (value != compactItems[i].value) {
-                        onChanged(compactItems[i].value);
+                      if (value != _items[i].value) {
+                        onChanged(_items[i].value);
                       }
                     },
                   ),
@@ -89,7 +87,7 @@ class DiscoverSegmented extends StatelessWidget {
 *移动端发现分类入口 — 实心选中态分段按钮。
 *
 *设计稿在窄屏上用「选中填充主色 + 未选中描边」表达当前分类,比浅色底
-*  更容易在一屏三个入口里一眼定位;同时去掉图标,让中文标签有足够
+*  更容易在一屏四个入口里一眼定位;同时去掉图标,让中文标签有足够
 *  横向空间不被截断。
 */
 class _CompactSegmentChip extends StatelessWidget {

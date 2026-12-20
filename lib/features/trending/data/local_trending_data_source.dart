@@ -13,11 +13,11 @@ class LocalTrendingDataSource implements TrendingDataSource {
   const LocalTrendingDataSource();
 
   @override
-  Future<TrendingDataSnapshot> fetchTrending(TrendingQuery query, {bool force = false}) async {
+  Future<TrendingDigest> fetchTrending(TrendingQuery query, {bool force = false}) async {
     final trendingRepos = DemoData.trending.map((e) => e.toEntity()).toList();
     final recentRepos = DemoData.recent.map((e) => e.toEntity()).toList();
 
-    return TrendingDataSnapshot(
+    return TrendingDigest(
       trendingRepos: _filterRepos(trendingRepos, query),
       recentRepos: _filterRepos(recentRepos, query),
       languages: DemoData.languages.map((e) => e.toEntity()).toList(),

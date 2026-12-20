@@ -17,7 +17,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    const stats = MonitorStats(monitoredCount: 0, monitoredDelta: 0, unreadAlertCount: 0, unreadAlertDelta: 0, triggeredTodayCount: 0, triggeredTodayDelta: 0, totalAlertCount: 0, totalAlertDelta: 0);
+    const stats = MonitorStats(monitoredCount: 0, unreadAlertCount: 0, triggeredTodayCount: 0, totalAlertCount: 0);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [monitorRefreshInProgressProvider.overrideWithValue(false)],

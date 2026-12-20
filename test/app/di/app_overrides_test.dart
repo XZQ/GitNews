@@ -97,7 +97,7 @@ void main() {
   });
 }
 
-/// 在 provider 内部执行钩子:钩子拿到的是真实的 `Ref`,与生产路径一致。
+/* 在 provider 内部执行钩子:钩子拿到的是真实的 `Ref`,与生产路径一致。 */
 final _invalidationProbeProvider = Provider<void>((ref) {
   for (final hook in ref.read(configInvalidationHooksProvider)) {
     hook(ref);

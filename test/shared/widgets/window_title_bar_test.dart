@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:github_news/core/i18n/app_localizations.dart';
 import 'package:github_news/core/theme/app_colors.dart';
 import 'package:github_news/core/theme/app_theme.dart';
+import 'package:github_news/core/theme/app_theme_preset.dart';
 import 'package:github_news/shared/widgets/window_title_bar.dart';
 
 const MethodChannel _windowChannel = MethodChannel('github_news/window');
@@ -67,7 +68,7 @@ void main() {
   testWidgets('浅色标题栏使用不透明主题 surface', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.light(AppTheme.defaultSeed),
+        theme: AppTheme.light(AppThemePreset.slate.seed),
         localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('zh', 'CN'),

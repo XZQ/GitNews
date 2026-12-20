@@ -2,8 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/preferences/preferences_write.dart';
 import '../config/ai_news_sources_config.dart';
 import '../di/providers.dart';
+import '../utils/app_logger.dart';
 
 const String aiNewsSourcesPreferenceKey = 'ai_news_sources_v1';
 
@@ -170,7 +172,7 @@ class AiNewsSourceController extends Notifier<AiNewsSourceState> {
   }
 
   Future<void> _persist() async {
-    await ref.read(sharedPreferencesProvider).setString(aiNewsSourcesPreferenceKey, encodeAiNewsSourceEntries(state.entries));
+    await writePreference(ref.read(sharedPreferencesProvider).setString(aiNewsSourcesPreferenceKey, encodeAiNewsSourceEntries(state.entries)), op: 'ai_news_sources');
   }
 }
 
@@ -232,30 +234,39 @@ List<AiNewsSourceEntry>? _decodeStored(String? raw, {required bool strict}) {
     final ids = <String>{};
     final urls = <String>{};
     for (final item in decoded) {
-      if (item is! Map) {
-        throw const FormatException('Source entry must be an object');
-      }
-      final json = item.cast<String, Object?>();
-      final id = _requiredString(json, 'id');
-      final name = _requiredString(json, 'name');
-      final feedUrl = _normalizeUrl(_requiredString(json, 'feedUrl'));
-      final category = _requiredString(json, 'categoryCode');
-      if (!AiNewsSourcesConfig.supportedCategoryCodes.contains(category) || !ids.add(id) || !urls.add(feedUrl.toLowerCase())) {
-        throw const FormatException('Duplicate or unsupported source entry');
-      }
-      result.add(
-        AiNewsSourceEntry(
-          config: AiNewsSourceConfig(id: id, name: name, feedUrl: feedUrl, categoryCode: category),
-          enabled: json['enabled'] is bool ? json['enabled']! as bool : true,
-          isCustom: json['isCustom'] is bool ? json['isCustom']! as bool : false,
-          health: AiNewsSourceHealth(
-            consecutiveFailures: _nonNegativeInt(json['consecutiveFailures']),
-            lastSuccessAt: _date(json['lastSuccessAt']),
-            lastFailureAt: _date(json['lastFailureAt']),
-            lastError: json['lastError'] is String ? json['lastError']! as String : null,
+      try {
+        if (item is! Map) {
+          throw const FormatException('Source entry must be an object');
+        }
+        final json = item.cast<String, Object?>();
+        final id = _requiredString(json, 'id');
+        final name = _requiredString(json, 'name');
+        final feedUrl = _normalizeUrl(_requiredString(json, 'feedUrl'));
+        final category = _requiredString(json, 'categoryCode');
+        if (!AiNewsSourcesConfig.supportedCategoryCodes.contains(category) || !ids.add(id) || !urls.add(feedUrl.toLowerCase())) {
+          throw const FormatException('Duplicate or unsupported source entry');
+        }
+        result.add(
+          AiNewsSourceEntry(
+            config: AiNewsSourceConfig(id: id, name: name, feedUrl: feedUrl, categoryCode: category),
+            enabled: json['enabled'] is bool ? json['enabled']! as bool : true,
+            isCustom: json['isCustom'] is bool ? json['isCustom']! as bool : false,
+            health: AiNewsSourceHealth(
+              consecutiveFailures: _nonNegativeInt(json['consecutiveFailures']),
+              lastSuccessAt: _date(json['lastSuccessAt']),
+              lastFailureAt: _date(json['lastFailureAt']),
+              lastError: json['lastError'] is String ? json['lastError']! as String : null,
+            ),
           ),
-        ),
-      );
+        );
+      } catch (error) {
+        // 单条坏数据只丢这一条:非严格模式下整表回退默认值,会让用户保存的
+        // 其它源和健康状况一起消失。
+        if (strict) {
+          rethrow;
+        }
+        AppLogger.warn('aiNewsSources.entrySkipped', meta: {'op': 'decode', 'error': error.runtimeType.toString()});
+      }
     }
     return result;
   } catch (_) {
@@ -266,9 +277,13 @@ List<AiNewsSourceEntry>? _decodeStored(String? raw, {required bool strict}) {
   }
 }
 
+// 来源 URL 的长度上限:超长地址不可能是真实 feed,只会撑大持久化与请求行。
+const int _maxSourceUrlLength = 2048;
+
 String _normalizeUrl(String raw) {
-  final uri = Uri.tryParse(raw.trim());
-  if (uri == null || !uri.hasScheme || !uri.hasAuthority || (uri.scheme != 'https' && uri.scheme != 'http')) {
+  final trimmed = raw.trim();
+  final uri = Uri.tryParse(trimmed);
+  if (trimmed.length > _maxSourceUrlLength || uri == null || !uri.hasScheme || !uri.hasAuthority || uri.host.isEmpty || uri.userInfo.isNotEmpty || (uri.scheme != 'https' && uri.scheme != 'http')) {
     throw const FormatException('Source URL must be an absolute HTTP(S) URL');
   }
   final serialized = uri.toString();

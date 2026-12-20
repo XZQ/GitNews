@@ -111,7 +111,7 @@ class _DailyContent extends ConsumerWidget {
             Text('${report.date}${version == null ? '' : ' · API v$version'}', style: AppTypography.monoMeta.copyWith(color: colors.onSurfaceVariant)),
             Text(l10n.tr('ai_news.official_daily.attribution'), style: AppTypography.labelSmall.copyWith(color: colors.outline)),
             TextButton.icon(
-              onPressed: () => context.go('/ai_news/daily/${report.date}'),
+              onPressed: () => context.goNamed('ai_hot_daily', pathParameters: {'date': report.date}),
               icon: const Icon(Icons.arrow_forward_rounded, size: 16),
               label: Text(l10n.tr('ai_news.official_daily.view')),
               style: TextButton.styleFrom(

@@ -8,6 +8,7 @@ import '../../../core/i18n/relative_time_formatter.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/utils/app_logger.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/empty_view.dart';
 import '../../../shared/widgets/error_view.dart';
@@ -34,20 +35,14 @@ class _AiNewsRemindersPageState extends ConsumerState<AiNewsRemindersPage> {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
-          context.go('/ai_news');
+          context.goNamed('ai_news');
         }
       },
       child: SecondaryPageScaffold(
         title: l10n.tr('ai_news.reminders.title'),
         icon: Icons.notifications_rounded,
         fallbackPath: '/ai_news',
-        actions: [
-          TextButton.icon(
-            onPressed: unread == 0 ? null : () => ref.read(aiNewsReminderControllerProvider).markAllRead(),
-            icon: const Icon(Icons.done_all_rounded),
-            label: Text(l10n.tr('ai_news.reminders.mark_all_read')),
-          ),
-        ],
+        actions: [TextButton.icon(onPressed: unread == 0 ? null : () => _markAllRead(context), icon: const Icon(Icons.done_all_rounded), label: Text(l10n.tr('ai_news.reminders.mark_all_read')))],
         body: reminders.when(
           data: _buildContent,
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -95,10 +90,26 @@ class _AiNewsRemindersPageState extends ConsumerState<AiNewsRemindersPage> {
     );
   }
 
+  /* 全部标记已读;本地写入失败时提示,不让异常从点击回调泄漏。 */
+  Future<void> _markAllRead(BuildContext context) async {
+    try {
+      await ref.read(aiNewsReminderControllerProvider).markAllRead();
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).tr('ai_news.reminders.mark_all_read_failed'))));
+      }
+    }
+  }
+
+  /* 标记已读是尽力而为:失败也照常打开详情。 */
   Future<void> _open(String itemId) async {
-    await ref.read(aiNewsReminderControllerProvider).markRead(itemId);
+    try {
+      await ref.read(aiNewsReminderControllerProvider).markRead(itemId);
+    } catch (error) {
+      AppLogger.warn('aiNews.reminderMarkReadFailed', meta: {'op': 'open', 'error': error.runtimeType.toString()});
+    }
     if (mounted) {
-      context.go('/ai_news/detail/${Uri.encodeComponent(itemId)}');
+      context.goNamed('ai_news_detail', pathParameters: {'id': itemId});
     }
   }
 }

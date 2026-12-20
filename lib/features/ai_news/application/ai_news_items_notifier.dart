@@ -14,9 +14,6 @@ const int aiNewsPageSize = 10;
 // 单卡约 168px,3 条约 504px;取整 520 留一点提前量。
 const double aiNewsLoadMoreScrollPixels = 520;
 
-// 缓存 TTL:同一份查询(category + cursor=head)在此时长内不再发远端请求。
-const Duration aiNewsCacheTtl = CacheTtlConfig.aiNews;
-
 // 条目列表(分页 + 触底加载 + 本地缓存优先)。
 // 加载流程(两阶段):
 // 1. **Phase A(立即可渲染)**:从 [AiNewsCacheDao] 读缓存,有数据立即
@@ -55,7 +52,7 @@ class AiNewsItemsNotifier extends AsyncNotifier<List<AiNewsItem>> {
     return _pendingLoad = _load(force: force);
   }
 
-  /// Rebuilds this query and waits for revalidation even if cached rows render early.
+  /* 重建当前查询并等待重新验证完成,即使缓存行已先行渲染。 */
   Future<void> refresh() => _refreshTask ??= _refreshHead().whenComplete(() => _refreshTask = null);
 
   Future<void> _refreshHead() async {
@@ -82,7 +79,7 @@ class AiNewsItemsNotifier extends AsyncNotifier<List<AiNewsItem>> {
     // Phase A:优先读缓存,瞬间出列表
     final cached = await dao.readAll(category: _category);
     final lastValidated = await dao.lastValidatedAt(category: _category);
-    final fresh = await dao.isFresh(category: _category, cursor: null, ttl: aiNewsCacheTtl, now: now);
+    final fresh = await dao.isFresh(category: _category, cursor: null, ttl: CacheTtlConfig.aiNews, now: now);
     if (!ref.mounted || gen != _generation) {
       return const [];
     }
@@ -192,7 +189,7 @@ class AiNewsItemsNotifier extends AsyncNotifier<List<AiNewsItem>> {
     final requestCategory = _category;
     final isHead = requestCursor == null;
     try {
-      final result = await ref.read(aiNewsRepositoryProvider).fetchItems(category: requestCategory, cursor: requestCursor, selectedOnly: true, force: force);
+      final result = await ref.read(aiNewsRepositoryProvider).fetchItems(category: requestCategory, cursor: requestCursor, force: force);
       final digest = result.data;
       if (!ref.mounted || gen != _generation) {
         return false;
@@ -221,7 +218,9 @@ class AiNewsItemsNotifier extends AsyncNotifier<List<AiNewsItem>> {
       // A successful later page cannot erase a stale head query's warning.
       if (isHead || result.freshness == DataFreshness.staleCache) freshness.state = result.freshness;
       if (isHead && validated) ref.read(aiNewsLastValidatedAtProvider.notifier).state = validatedAt;
-      return true;
+      // 翻页拿到的是陈旧缓存(本次回源失败):内容照常并入、游标照常推进,但不算成功,
+      // 触底循环不再顺着过期游标连续请求下一页。
+      return !(paging && (result.freshness == DataFreshness.staleCache || result.freshness == DataFreshness.seed));
     } catch (e) {
       if (!ref.mounted || gen != _generation) {
         return false;

@@ -28,7 +28,7 @@ void main() {
     trend: [520000, 521000, 522500, 524000, 526000, 527000],
   );
 
-  const stats = MonitorStats(monitoredCount: 7, monitoredDelta: 0, unreadAlertCount: 0, unreadAlertDelta: 0, triggeredTodayCount: 0, triggeredTodayDelta: 0, totalAlertCount: 0, totalAlertDelta: 0);
+  const stats = MonitorStats(monitoredCount: 7, unreadAlertCount: 0, triggeredTodayCount: 0, totalAlertCount: 0);
 
   testWidgets('监控摘要在手机两列、桌面四列', (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -129,11 +129,7 @@ class _MonitorTestApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final digest = MonitorDigest(
-      monitoredRepos: [repo],
-      alerts: const [],
-      stats: const MonitorStats(monitoredCount: 1, monitoredDelta: 0, unreadAlertCount: 0, unreadAlertDelta: 0, triggeredTodayCount: 0, triggeredTodayDelta: 0, totalAlertCount: 0, totalAlertDelta: 0),
-    );
+    final digest = MonitorDigest(monitoredRepos: [repo], alerts: const [], stats: const MonitorStats(monitoredCount: 1, unreadAlertCount: 0, triggeredTodayCount: 0, totalAlertCount: 0));
     return ProviderScope(
       overrides: [visibleMonitorDigestProvider.overrideWith((ref) async => digest), monitorRefreshInProgressProvider.overrideWithValue(false)],
       child: MaterialApp(

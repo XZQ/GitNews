@@ -1,7 +1,8 @@
 /* 
 *全局搜索关键词路由配置。
 *首页搜索框根据用户输入的关键词智能路由到对应功能模块。
-*关键词匹配规则：小写化后检查是否包含任一关键词。
+*关键词匹配规则：查询小写化后,英文关键词按整词匹配(4 字母及以上允许前缀),
+*中文关键词按包含匹配,避免 rails、container 这类普通词因含有 ai/rag 片段被误路由。
 */
 class SearchRouteEntry {
   const SearchRouteEntry({required this.route, required this.keywords, required this.searchQueryProviderSetter});
@@ -47,6 +48,32 @@ class GlobalSearchRouter {
   // 默认 fallback 路由。
   static const String fallbackRoute = '/trending';
 
+  // ASCII 词元(字母或数字连续段),英文关键词按词匹配。
+  static final RegExp _wordPattern = RegExp(r'[a-z0-9]+');
+
+  // 允许前缀匹配的最短英文关键词长度;更短的关键词(如 ai、mcp、rag)只做整词匹配。
+  static const int _prefixMatchMinLength = 4;
+
+  /* 判断已小写化的查询是否命中任一关键词。 */
+  static bool matchesKeywords(String normalizedQuery, List<String> keywords) {
+    final words = [for (final match in _wordPattern.allMatches(normalizedQuery)) match.group(0)!];
+    for (final keyword in keywords) {
+      final isAscii = keyword.codeUnits.every((code) => code <= 0x7F);
+      if (!isAscii) {
+        if (normalizedQuery.contains(keyword)) {
+          return true;
+        }
+        continue;
+      }
+      for (final word in words) {
+        if (word == keyword || (keyword.length >= _prefixMatchMinLength && word.startsWith(keyword))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   /* 
   *执行搜索路由。
   */
@@ -58,7 +85,7 @@ class GlobalSearchRouter {
 
     final normalized = query.toLowerCase();
     for (final entry in entries) {
-      if (entry.keywords.any(normalized.contains)) {
+      if (matchesKeywords(normalized, entry.keywords)) {
         entry.searchQueryProviderSetter(query);
         onRoute(entry.route);
         return;

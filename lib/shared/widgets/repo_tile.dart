@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../utils/format_compact_count.dart';
 import 'data_provenance_badge.dart';
 import 'repo_star_change.dart';
 
@@ -191,12 +192,4 @@ class _LanguageLabel extends StatelessWidget {
   }
 }
 
-String _shortNumber(int v) {
-  if (v >= 1000000) {
-    return '${(v / 1000000).toStringAsFixed(1)}M';
-  }
-  if (v >= 1000) {
-    return '${(v / 1000).toStringAsFixed(1)}k';
-  }
-  return v.toString();
-}
+String _shortNumber(int v) => formatCompactCount(v);

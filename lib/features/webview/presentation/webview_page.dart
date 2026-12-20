@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -30,9 +31,31 @@ class _WebViewPageState extends State<WebViewPage> {
   bool _failed = false;
   bool _hasLoadedAnyContent = false;
 
+  // 移动端页面更轻量,沿用移动版 UA;桌面端不覆盖,使用 WebView2 的桌面 UA,
+  // 避免桌面应用里显示手机版网页。
+  static String? get _userAgent {
+    final mobile = defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+    return mobile ? _mobileUa : null;
+  }
+
   static const String _mobileUa =
       'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, '
       'like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
+
+  /* 把非 http(s) 协议或新窗口请求交给系统浏览器;失败时静默,不打断当前页面。 */
+  static Future<void> _launchExternally(Uri? uri) async {
+    if (uri == null) {
+      return;
+    }
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      // 系统没有对应协议的处理程序时保持当前页面不变。
+    }
+  }
+
+  /* 应用内只承接 http(s) 导航。 */
+  static bool _isWebUri(Uri? uri) => uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
 
   @override
   void dispose() {
@@ -230,11 +253,27 @@ class _WebViewBody extends StatelessWidget {
             mediaPlaybackRequiresUserGesture: true,
             allowsInlineMediaPlayback: true,
             iframeAllow: 'fullscreen',
-            userAgent: _WebViewPageState._mobileUa,
+            // target=_blank 链接通过 onCreateWindow 转交系统浏览器,而不是在应用内静默无响应。
+            javaScriptCanOpenWindowsAutomatically: true,
+            supportMultipleWindows: true,
+            userAgent: _WebViewPageState._userAgent,
           ),
           onWebViewCreated: (controller) => state._controller = controller,
           onTitleChanged: (controller, t) => state.onTitleChanged(t),
           onProgressChanged: (_, progress) => state.onProgressChanged(progress),
+          shouldOverrideUrlLoading: (controller, navigationAction) async {
+            final uri = navigationAction.request.url;
+            if (_WebViewPageState._isWebUri(uri)) {
+              return NavigationActionPolicy.ALLOW;
+            }
+            // mailto:/tel:/intent: 等其它协议留在 WebView 里只会得到错误页,交给系统处理。
+            await _WebViewPageState._launchExternally(uri);
+            return NavigationActionPolicy.CANCEL;
+          },
+          onCreateWindow: (controller, createWindowAction) async {
+            await _WebViewPageState._launchExternally(createWindowAction.request.url);
+            return false;
+          },
           onLoadStop: (controller, _) async {
             final canBack = await controller.canGoBack();
             state.onLoadStopFinished(canBack);

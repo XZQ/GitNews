@@ -7,7 +7,9 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import 'star_trend_chart.dart';
 
-/// One dated series for the same repository cohort throughout the interval.
+/*
+*同一仓库队列在整个区间内的单条带日期序列图。
+*/
 class RepoGrowthChart extends StatelessWidget {
   const RepoGrowthChart({required this.repos, this.days = 30, this.height = 180, this.now, super.key});
 

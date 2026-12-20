@@ -77,7 +77,11 @@ class DiscoverQueries {
 
   static String profilesWhitelistKey(DiscoverProfileKind kind) => '${DiscoverQueries.profilesWhitelistCache}:${kind.name}';
 
+  /* 种子数据的分页切片;页码从 1 开始,非正数页码或每页数量视为空页,避免负下标。 */
   static List<T> slice<T>(List<T> items, {required int page, required int perPage}) {
+    if (page < 1 || perPage < 1) {
+      return const [];
+    }
     final start = (page - 1) * perPage;
     if (start >= items.length) return const [];
     final end = (start + perPage).clamp(0, items.length);

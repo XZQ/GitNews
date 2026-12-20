@@ -34,8 +34,11 @@ class AppLocalizations {
 
   static const Map<String, Map<String, String>> _localizedStrings = {'zh': stringsZhCN, 'en': stringsEnUS};
 
-  String tr(String key) {
-    final map = _localizedStrings[locale.languageCode] ?? stringsEnUS;
+  String tr(String key) => trFor(locale.languageCode, key);
+
+  /* 无 BuildContext 的出口(系统通知等)按语言码取词,回退链与 [tr] 相同。 */
+  static String trFor(String languageCode, String key) {
+    final map = _localizedStrings[languageCode] ?? stringsEnUS;
     return map[key] ?? stringsEnUS[key] ?? key;
   }
 

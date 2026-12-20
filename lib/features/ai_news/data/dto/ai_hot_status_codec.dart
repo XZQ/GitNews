@@ -9,17 +9,11 @@ class AiHotStatusCodec {
 
   /* 解码低流量轮询指纹。 */
   static AiHotFingerprint fingerprint(Map<String, Object?> json) {
-    return AiHotFingerprint(selected: AiHotJson.string(json['selected']), all: AiHotJson.string(json['all']), docs: AiHotJson.nullableString(json['docs']));
+    return AiHotFingerprint(selected: AiHotJson.string(json['selected']));
   }
 
-  /* 解码 API 与 Skill 版本信息。 */
+  /* 解码 API 合同版本。 */
   static AiHotVersion version(Map<String, Object?> json) {
-    return AiHotVersion(
-      apiVersion: AiHotJson.string(json['apiVersion']),
-      skillVersion: AiHotJson.string(json['skillVersion']),
-      updatedAt: AiHotJson.string(json['updatedAt']),
-      changelogUrl: AiHotJson.string(json['changelogUrl']),
-      recentChanges: AiHotJson.strings(json['recentChanges']),
-    );
+    return AiHotVersion(apiVersion: AiHotJson.string(json['apiVersion']));
   }
 }

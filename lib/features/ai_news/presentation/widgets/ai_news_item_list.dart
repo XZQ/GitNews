@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -95,7 +97,7 @@ class _AiNewsItemListState extends ConsumerState<AiNewsItemList> {
     if (notification.metrics.extentAfter < aiNewsLoadMoreScrollPixels) {
       final notifier = ref.read(aiNewsItemsNotifierProvider.notifier);
       if (notifier.loadMoreError == null) {
-        notifier.loadMore();
+        unawaited(notifier.loadMore());
       }
     }
     return false;
@@ -184,7 +186,7 @@ class _AiNewsItemListState extends ConsumerState<AiNewsItemList> {
                   return widget.pagingFooter ??
                       (loadMoreError != null
                           ? Center(
-                              child: TextButton.icon(onPressed: () => notifier!.loadMore(), icon: const Icon(Icons.refresh), label: Text(l10n.tr('ai_news.search.retry'))),
+                              child: TextButton.icon(onPressed: () => unawaited(notifier!.loadMore()), icon: const Icon(Icons.refresh), label: Text(l10n.tr('ai_news.search.retry'))),
                             )
                           : hasMore
                           ? const AiNewsLoadMoreIndicator()
@@ -212,6 +214,6 @@ class _AiNewsItemListState extends ConsumerState<AiNewsItemList> {
   }
 
   void _openDetail(BuildContext context, AiNewsItem item) {
-    context.go('/ai_news/detail/${Uri.encodeComponent(item.id)}');
+    context.goNamed('ai_news_detail', pathParameters: {'id': item.id});
   }
 }

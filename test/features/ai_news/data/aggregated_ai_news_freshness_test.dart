@@ -14,7 +14,7 @@ class _Rss extends Mock implements AiNewsRssClient {}
 void main() {
   const source = AiNewsSourceConfig(id: 'rss', name: 'RSS', feedUrl: 'https://example.com/rss', categoryCode: 'industry');
   final now = DateTime.utc(2026, 9, 7);
-  const digest = AiNewsDigest(items: [], count: 0, hasNext: false);
+  const digest = AiNewsDigest(items: [], hasNext: false);
 
   for (final stale in [false, true]) {
     test('a ${stale ? 'stale' : 'failed'} source cannot be hidden by a live primary', () async {
@@ -22,7 +22,7 @@ void main() {
       final rss = _Rss();
       var successCount = 0;
       var failureCount = 0;
-      when(() => primary.fetchItems(category: null, since: null, selectedOnly: true, force: false)).thenAnswer((_) async => DataResult(data: digest, freshness: DataFreshness.live, validatedAt: now));
+      when(() => primary.fetchItems(category: null, force: false)).thenAnswer((_) async => DataResult(data: digest, freshness: DataFreshness.live, validatedAt: now));
       final stub = when(() => rss.fetchSource(source, now: now, force: false));
       if (stale) {
         stub.thenAnswer((_) async => DataResult(data: const [], freshness: DataFreshness.staleCache, validatedAt: now.subtract(const Duration(hours: 1))));
@@ -51,7 +51,7 @@ void main() {
   test('a partial source cannot be hidden by a live primary', () async {
     final primary = _Primary();
     final rss = _Rss();
-    when(() => primary.fetchItems(category: null, since: null, selectedOnly: true, force: false)).thenAnswer((_) async => DataResult(data: digest, freshness: DataFreshness.live, validatedAt: now));
+    when(() => primary.fetchItems(category: null, force: false)).thenAnswer((_) async => DataResult(data: digest, freshness: DataFreshness.live, validatedAt: now));
     when(() => rss.fetchSource(source, now: now, force: false)).thenAnswer((_) async => DataResult(data: const [], freshness: DataFreshness.partial, validatedAt: now));
     final repository = AggregatedAiNewsRepository(primary, rss, sources: const [source], clock: () => now);
 
@@ -66,7 +66,7 @@ void main() {
     final rss = _Rss();
     final original = now.subtract(const Duration(minutes: 3));
     var successes = 0;
-    when(() => primary.fetchItems(category: null, since: null, selectedOnly: true, force: false)).thenAnswer((_) async => DataResult(data: digest, freshness: DataFreshness.live, validatedAt: now));
+    when(() => primary.fetchItems(category: null, force: false)).thenAnswer((_) async => DataResult(data: digest, freshness: DataFreshness.live, validatedAt: now));
     when(() => rss.fetchSource(source, now: now, force: false)).thenAnswer((_) async => DataResult(data: const [], freshness: DataFreshness.freshCache, validatedAt: original));
     final repository = AggregatedAiNewsRepository(
       primary,

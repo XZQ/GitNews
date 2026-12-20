@@ -11,7 +11,7 @@ void main() {
   test('initial status is not blocked', () {
     final status = container.read(rateLimitGateProvider);
     expect(status.isBlocked, isFalse);
-    expect(status.remainingSeconds, 0);
+    expect(status.blockedUntil, isNull);
   });
 
   test('trigger sets blocked until future time', () {
@@ -19,8 +19,8 @@ void main() {
     controller.trigger(60);
     final status = container.read(rateLimitGateProvider);
     expect(status.isBlocked, isTrue);
-    expect(status.remainingSeconds, lessThanOrEqualTo(60));
-    expect(status.remainingSeconds, greaterThan(0));
+    final remaining = status.blockedUntil!.difference(DateTime.now()).inSeconds;
+    expect(remaining, inInclusiveRange(0, 60));
     expect(status.lastRetryAfterSeconds, 60);
   });
 

@@ -7,7 +7,9 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../application/ai_news_providers.dart';
 
-/// Describes this list's provenance independently of the daily report.
+/*
+*说明当前资讯列表的数据来源口径,独立于官方日报的口径。
+*/
 class AiNewsFeedStatus extends ConsumerWidget {
   const AiNewsFeedStatus({super.key});
 

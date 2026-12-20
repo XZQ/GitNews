@@ -135,7 +135,7 @@ class DiscoverRepository {
   }
 
   Future<DataResult<DiscoverProfileEntity>> fetchProfileDetail({required String login, required DiscoverProfileKind kind}) async {
-    final result = await _profileClient.fetch(login, kind);
+    final result = await _profileClient.fetch(login, kind, fallbackToCache: true);
     return result.map((p) => p.copyWith());
   }
 

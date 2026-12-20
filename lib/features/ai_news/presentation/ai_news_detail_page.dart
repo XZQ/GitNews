@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/app_exception.dart';
 import '../../../core/i18n/app_localizations.dart';
+import '../../../core/utils/breakpoint.dart';
 import '../../../shared/utils/open_content_link.dart';
 import '../../../shared/widgets/empty_view.dart';
 import '../../../shared/widgets/error_view.dart';
@@ -33,11 +36,11 @@ class AiNewsDetailPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final async = ref.watch(aiNewsItemDetailProvider(id));
     final relatedItems = ref.watch(aiNewsRelatedItemsProvider(id)).value ?? const <AiNewsItem>[];
-    final isCompact = MediaQuery.sizeOf(context).width < 600;
+    final isCompact = Breakpoints.isCompact(context);
     ref.listen(aiNewsItemDetailProvider(id), (previous, next) {
       final item = next.value;
       if (item != null && previous?.value?.id != item.id) {
-        ref.read(aiNewsLibraryControllerProvider).markRead(item);
+        unawaited(ref.read(aiNewsLibraryControllerProvider).markRead(item));
       }
     });
     final item = async.value;
@@ -78,7 +81,7 @@ class AiNewsDetailPage extends ConsumerWidget {
                 relatedItems: relatedItems,
                 onOpenOriginal: () => _openOriginal(context, ref, value),
                 onOpenRelated: (related) => context.pushNamed('ai_news_detail', pathParameters: {'id': related.id}),
-                onViewMore: () => context.go('/ai_news'),
+                onViewMore: () => context.goNamed('ai_news'),
               )
             : Column(
                 children: [
@@ -88,7 +91,7 @@ class AiNewsDetailPage extends ConsumerWidget {
                       relatedItems: relatedItems,
                       onOpenOriginal: () => _openOriginal(context, ref, value),
                       onOpenRelated: (related) => context.pushNamed('ai_news_detail', pathParameters: {'id': related.id}),
-                      onViewMore: () => context.go('/ai_news'),
+                      onViewMore: () => context.goNamed('ai_news'),
                     ),
                   ),
                   AiNewsDetailActionBar(item: value, compact: false, onShare: () => _copyLink(context, value, sharing: true)),

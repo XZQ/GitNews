@@ -12,10 +12,6 @@ import 'app_typography.dart';
 class AppTheme {
   const AppTheme._();
 
-  // 默认主题色 seed(Slate,冷静工具风基线)。由 app.dart 从
-  // `themePresetControllerProvider` 注入,UI 不应直接读此值。
-  static const Color defaultSeed = Color(0xFF64748B);
-
   /* 
   *以指定 seed 构造浅色主题。
   */
@@ -185,7 +181,8 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: colorScheme.primary,
-          foregroundColor: Colors.white,
+          // 前景取 onPrimary 而非固定白色:琥珀、橙红等浅色预设配白字对比度不足。
+          foregroundColor: colorScheme.onPrimary,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm2),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm)),
           textStyle: AppTypography.labelLarge,

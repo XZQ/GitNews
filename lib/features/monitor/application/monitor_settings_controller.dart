@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
 import '../../../core/i18n/app_localizations.dart';
+import '../../../core/preferences/preferences_write.dart';
 
 List<String> monitorNotificationLabels(AppLocalizations l10n) => [l10n.tr('monitor.notify.app')];
 
@@ -23,7 +24,7 @@ class MonitorSettingsController extends Notifier<List<bool>> {
     }
     final next = [...state]..[index] = enabled;
     state = next;
-    await ref.read(sharedPreferencesProvider).setStringList(_key, [for (final value in next) value ? '1' : '0']);
+    await writePreference(ref.read(sharedPreferencesProvider).setStringList(_key, [for (final value in next) value ? '1' : '0']), op: 'monitor_settings');
   }
 }
 

@@ -119,15 +119,109 @@ void main() {
     expect(await cache.read(key), isNotNull);
     expect(key, isNot(contains('secret')));
   });
+
+  test('rate limit responses are still surfaced instead of being masked by cache', () async {
+    var call = 0;
+    when(
+      () => dio.get<Object?>(
+        any(),
+        queryParameters: any(named: 'queryParameters'),
+        options: any(named: 'options'),
+      ),
+    ).thenAnswer((_) async {
+      call++;
+      if (call == 1) {
+        return _response(
+          statusCode: 200,
+          data: <Object?>[
+            <String, Object?>{'login': 'octocat'},
+          ],
+        );
+      }
+      throw DioException(
+        requestOptions: RequestOptions(path: '/resource'),
+        response: _response(
+          statusCode: 403,
+          headers: const {
+            'x-ratelimit-remaining': ['0'],
+            'x-ratelimit-reset': ['4102444800'],
+          },
+        ),
+        type: DioExceptionType.badResponse,
+      );
+    });
+
+    await resources.getList(url: '/repos/openai/codex/contributors');
+
+    await expectLater(() => resources.getList(url: '/repos/openai/codex/contributors'), throwsA(isA<AppException>().having((error) => error.kind, 'kind', AppExceptionKind.rateLimit)));
+  });
+
+  test('forced refresh keeps the previous snapshot when the request fails', () async {
+    var call = 0;
+    when(
+      () => dio.get<Object?>(
+        any(),
+        queryParameters: any(named: 'queryParameters'),
+        options: any(named: 'options'),
+      ),
+    ).thenAnswer((invocation) async {
+      final options = invocation.namedArguments[#options] as Options;
+      call++;
+      if (call == 1) {
+        return _response(statusCode: 200, data: <String, Object?>{'id': 1}, etag: 'W/"repo-1"');
+      }
+      expect(options.headers?['If-None-Match'], isNull, reason: '强制刷新必须跳过条件请求头');
+      throw DioException.connectionError(
+        requestOptions: RequestOptions(path: '/resource'),
+        reason: 'offline',
+      );
+    });
+
+    await resources.getObject(url: '/repos/openai/codex');
+    // 失败原样抛出(由仓库决定降级),但强制刷新不得预删缓存,旧快照必须原样保留。
+    await expectLater(() => resources.getObject(url: '/repos/openai/codex', force: true), throwsA(isA<AppException>()));
+
+    final key = GitHubResourceCache.cacheKey(scope: 'anonymous', method: 'GET', url: '/repos/openai/codex');
+    expect((await cache.read(key))?['data'], {'id': 1});
+  });
+
+  test('a 200 response without ETag clears the stale validator', () async {
+    var call = 0;
+    when(
+      () => dio.get<Object?>(
+        any(),
+        queryParameters: any(named: 'queryParameters'),
+        options: any(named: 'options'),
+      ),
+    ).thenAnswer((invocation) async {
+      final options = invocation.namedArguments[#options] as Options;
+      call++;
+      if (call == 1) {
+        return _response(statusCode: 200, data: <String, Object?>{'id': 1}, etag: 'W/"old"');
+      }
+      if (call == 2) {
+        return _response(statusCode: 200, data: <String, Object?>{'id': 2});
+      }
+      expect(options.headers?['If-None-Match'], isNull, reason: '上一次 200 未带 ETag,旧校验器不得继续绑定新 payload');
+      return _response(statusCode: 200, data: <String, Object?>{'id': 3});
+    });
+
+    await resources.getObject(url: '/repos/openai/codex');
+    await resources.getObject(url: '/repos/openai/codex');
+    final last = await resources.getObject(url: '/repos/openai/codex');
+
+    expect(last.data, {'id': 3});
+  });
 }
 
-Response<Object?> _response({required int statusCode, Object? data, String? etag}) {
+Response<Object?> _response({required int statusCode, Object? data, String? etag, Map<String, List<String>> headers = const {}}) {
   return Response<Object?>(
     requestOptions: RequestOptions(path: '/resource'),
     statusCode: statusCode,
     data: data,
     headers: Headers.fromMap({
       if (etag != null) 'etag': [etag],
+      ...headers,
     }),
   );
 }

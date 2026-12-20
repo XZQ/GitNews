@@ -22,18 +22,6 @@ class RateLimitGateStatus {
     return DateTime.now().isBefore(until);
   }
 
-  /* 
-  *剩余阻断秒数(向下取整);未阻断返回 0。
-  */
-  int get remainingSeconds {
-    final until = blockedUntil;
-    if (until == null) {
-      return 0;
-    }
-    final delta = until.difference(DateTime.now()).inSeconds;
-    return delta < 0 ? 0 : delta;
-  }
-
   static const RateLimitGateStatus empty = RateLimitGateStatus();
 }
 

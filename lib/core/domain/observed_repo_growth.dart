@@ -1,7 +1,10 @@
 import 'repo_entity.dart';
 
-/// Net Star change for a fixed cohort on shared UTC observation dates.
-/// Missing days are never interpolated or treated as consecutive samples.
+/*
+*固定仓库队列在共同 UTC 观测日上的 Star 净变化。
+*
+*缺失的日期不会被插值,也不会被当作连续样本。
+*/
 class ObservedRepoGrowth {
   const ObservedRepoGrowth({required this.dates, required this.values, required this.sampleCount, required this.totalCount});
 

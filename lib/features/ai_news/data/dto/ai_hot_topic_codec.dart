@@ -1,4 +1,5 @@
 import '../../domain/ai_hot_topic.dart';
+import '../../domain/ai_news_item.dart' show aiNewsEpochSentinel;
 import 'ai_hot_json.dart';
 
 /*
@@ -25,7 +26,7 @@ class AiHotTopicCodec {
             sourceCount: AiHotJson.integer(value['sourceCount']),
             signalCount: AiHotJson.integer(value['signalCount']),
             sourceNames: AiHotJson.strings(value['sourceNames']),
-            latestAt: AiHotJson.date(value['latestAt']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+            latestAt: AiHotJson.date(value['latestAt']) ?? aiNewsEpochSentinel,
           ),
     ];
   }

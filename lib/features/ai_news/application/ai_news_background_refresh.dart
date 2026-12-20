@@ -1,12 +1,12 @@
-import 'dart:ui';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/cache_ttl_config.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/domain/data_freshness.dart';
+import '../../../core/i18n/app_localizations.dart';
 import '../../../core/platform/desktop_integration_service.dart';
 import '../../../core/preferences/ai_news_reminder_preferences.dart';
+import '../../../core/preferences/locale_controller.dart';
 import '../../../core/utils/app_logger.dart';
 import '../domain/ai_news_item.dart';
 import 'ai_news_library_providers.dart';
@@ -47,6 +47,7 @@ class AiNewsBackgroundRefresher {
       final preferences = _ref.read(sharedPreferencesProvider);
       final hotRepository = _ref.read(aiHotRepositoryProvider);
       final newsRepository = _ref.read(aiNewsRepositoryProvider);
+      final primaryRepository = _ref.read(aiNewsPrimaryRepositoryProvider);
       final cache = _ref.read(aiNewsCacheDaoProvider);
       final reminders = _ref.read(aiNewsReminderDaoProvider);
       final notify = _ref.read(aiNewsBackgroundNotificationProvider);
@@ -60,7 +61,7 @@ class AiNewsBackgroundRefresher {
         return;
       }
       // 指纹变化时必须穿过 items 的 TTL，不能用旧 head 确认新指纹。
-      final result = await newsRepository.fetchItems(selectedOnly: true, force: true);
+      final result = await newsRepository.fetchItems(force: true);
       final now = clock().toUtc();
       final items = result.data.items;
       if (result.freshness == DataFreshness.seed) return;
@@ -69,16 +70,19 @@ class AiNewsBackgroundRefresher {
         category: null,
         cursor: null,
         digest: result.data,
-        now: validatedAt ?? await cache.lastValidatedAt() ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        now: validatedAt ?? await cache.lastValidatedAt() ?? aiNewsEpochSentinel,
         validated: validatedAt != null && _successfullyChecked(result),
       );
-      if (!_successfullyChecked(result)) {
+      // 聚合结果按「保守取严」会被单个 RSS 源的失败整体否决,但指纹对应的是主源
+      // 精选流:检查点只看主源本轮是否验证成功。主源刚被强制回源,这里不带 force
+      // 再读一次只会命中新鲜缓存,不产生额外请求。
+      if (!_successfullyChecked(result) && !await _validatedRecently(primaryRepository.fetchItems(), now: now)) {
         return;
       }
       final previous = preferences.getStringList(_seenPreferenceKey) ?? const <String>[];
       final freshItems = detectNewAiNewsItems(items, seenIds: previous.toSet(), now: now, hasBaseline: preferences.containsKey(_seenPreferenceKey));
-      final savedLanguage = preferences.getString('app_locale')?.split(RegExp('[_-]')).first;
-      final language = (savedLanguage ?? PlatformDispatcher.instance.locale.languageCode).toLowerCase() == 'zh' ? 'zh' : 'en';
+      // 通知语言跟随应用语言设置,与界面用语一致。
+      final language = _ref.read(localeControllerProvider).languageCode;
       if (freshItems.isNotEmpty) {
         await reminders.addItems(freshItems, now: now, languageCode: language);
       }
@@ -98,14 +102,14 @@ class AiNewsBackgroundRefresher {
         ..invalidate(aiNewsLibrarySourcesProvider);
       if (freshItems.isNotEmpty) {
         await notify(
-          title: language == 'zh' ? 'AI 资讯更新' : 'New AI updates',
+          title: AppLocalizations.trFor(language, 'ai_news.notification.title'),
           body: _notificationBody(freshItems, languageCode: language),
         );
       }
-    } catch (_) {
+    } catch (error) {
       // 失败不推进尚未完成的检查点；下一轮仍可重放，前台继续读取原缓存。
-      // 长期失败必须留痕，否则新资讯提醒会静默失效。
-      AppLogger.warn('aiNews.backgroundRefreshFailed', meta: {'op': 'refresh'});
+      // 长期失败必须留痕,否则新资讯提醒会静默失效;只记类型,不记可能含请求内容的消息。
+      AppLogger.warn('aiNews.backgroundRefreshFailed', meta: {'op': 'refresh', 'error': error.runtimeType.toString()});
     } finally {
       _refreshing = false;
     }
@@ -114,6 +118,12 @@ class AiNewsBackgroundRefresher {
 
 /* 成功远端响应或经过本次条件验证的缓存才可确认处理位置。 */
 bool _successfullyChecked(DataResult<Object> result) => result.freshness == DataFreshness.live || (result.freshness == DataFreshness.freshCache && result.revalidated);
+
+/* 主源验证时间落在资讯 TTL 内,即视为本轮刚回源确认过。 */
+Future<bool> _validatedRecently(Future<DataResult<AiNewsDigest>> pending, {required DateTime now}) async {
+  final validatedAt = (await pending).validatedAt;
+  return validatedAt != null && now.difference(validatedAt).abs() <= CacheTtlConfig.aiNews;
+}
 
 /* 判断本次指纹探测是否需要继续拉取 items。 */
 bool shouldFetchAiHotItems({required String? previousFingerprint, required String currentFingerprint}) => currentFingerprint.isNotEmpty && previousFingerprint != currentFingerprint;
@@ -124,18 +134,19 @@ List<AiNewsItem> detectNewAiNewsItems(List<AiNewsItem> items, {required Set<Stri
     return const [];
   }
   final oldest = now.subtract(CacheTtlConfig.newsRetention);
+  // 明显来自未来的条目与过早的存档一样不提醒:时钟或时区写错的数据不该反复置顶。
+  final latest = now.add(aiNewsMaxFutureDrift);
   return [
     for (final item in items)
-      if (!seenIds.contains(item.id) && !item.publishedAt.isBefore(oldest)) item,
+      if (!seenIds.contains(item.id) && !item.publishedAt.isBefore(oldest) && !item.publishedAt.isAfter(latest)) item,
   ];
 }
 
 /* 按应用语言生成紧凑的系统通知摘要。 */
 String _notificationBody(List<AiNewsItem> items, {required String languageCode}) {
   final first = items.first.titleForLanguage(languageCode);
-  return items.length == 1
-      ? first
-      : languageCode == 'zh'
-      ? '$first 等 ${items.length} 条'
-      : '$first and ${items.length - 1} more';
+  if (items.length == 1) {
+    return first;
+  }
+  return AppLocalizations.trFor(languageCode, 'ai_news.notification.body.many').replaceAll('{first}', first).replaceAll('{total}', '${items.length}').replaceAll('{rest}', '${items.length - 1}');
 }

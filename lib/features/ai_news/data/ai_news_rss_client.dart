@@ -19,6 +19,7 @@ class AiNewsRssClient {
 
   /*
   *拉取并解析单个源,返回按发布时间倒序、按源限额且在新鲜窗口内的条目。
+  *窗口为 [now - recencyWindow, now + 1 天]:过早的存档和明显来自未来的条目都丢弃。
   */
   Future<DataResult<List<AiNewsItem>>> fetchSource(AiNewsSourceConfig source, {required DateTime now, bool force = false}) async {
     final result = await _resources.getText(url: source.feedUrl, ttl: CacheTtlConfig.aiNewsRss, force: force);
@@ -28,9 +29,10 @@ class AiNewsRssClient {
     }
     final items = parseAiNewsFeed(body, source: source, fallbackTime: result.validatedAt ?? now);
     final cutoff = now.toUtc().subtract(AiNewsSourcesConfig.recencyWindow);
+    final latest = now.toUtc().add(aiNewsMaxFutureDrift);
     final recent = [
       for (final item in items)
-        if (item.publishedAt.isAfter(cutoff)) item,
+        if (item.publishedAt.isAfter(cutoff) && !item.publishedAt.isAfter(latest)) item,
     ]..sort((left, right) => right.publishedAt.compareTo(left.publishedAt));
     if (recent.length <= AiNewsSourcesConfig.maxItemsPerSource) {
       return result.map((_) => recent);

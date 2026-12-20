@@ -48,8 +48,9 @@ void main() {
       routes: [
         GoRoute(
           path: '/ai_news',
+          name: 'ai_news',
           builder: (context, state) => const Scaffold(body: Text('AI_ROOT'), bottomNavigationBar: Text('BOTTOM_NAV')),
-          routes: [GoRoute(path: 'reminders', builder: (context, state) => const AiNewsRemindersPage())],
+          routes: [GoRoute(path: 'reminders', name: 'ai_news_reminders', builder: (context, state) => const AiNewsRemindersPage())],
         ),
       ],
     );

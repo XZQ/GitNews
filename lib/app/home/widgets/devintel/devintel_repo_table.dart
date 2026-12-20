@@ -8,6 +8,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../features/trending/application/trending_providers.dart';
+import '../../../../shared/utils/format_compact_count.dart';
 import '../../../../shared/widgets/home_section_preview_card.dart';
 import '../../../../shared/widgets/repo_star_change.dart';
 
@@ -162,15 +163,7 @@ class _RepoRowTile extends StatelessWidget {
     return l10n.tr('home.repo_table.category.other');
   }
 
-  String _compactNumber(int value) {
-    if (value >= 1000000) {
-      return '${(value / 1000000).toStringAsFixed(1)}M';
-    }
-    if (value >= 1000) {
-      return '${(value / 1000).toStringAsFixed(1)}K';
-    }
-    return value.toString();
-  }
+  String _compactNumber(int value) => formatCompactCount(value);
 }
 
 class _CategoryBadge extends StatelessWidget {

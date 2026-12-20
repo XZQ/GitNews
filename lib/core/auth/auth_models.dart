@@ -8,9 +8,6 @@ class AuthCapabilities {
 
   // 认证服务基础配置是否可用。
   final bool isConfigured;
-
-  // 正式账号服务固定提供邮箱、Google、GitHub 三种登录方式。
-  bool get hasAnyMethod => isConfigured;
 }
 
 /*

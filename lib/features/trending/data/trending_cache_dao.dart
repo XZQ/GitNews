@@ -8,7 +8,6 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/github/github_repo_entity_codec.dart';
 import '../../../core/storage/cache_meta_dao.dart';
 import '../domain/trending_repository.dart';
-import 'trending_data_source.dart';
 
 /* 
 *GitHub 热榜快照缓存 DAO。
@@ -30,7 +29,7 @@ class TrendingCacheDao {
     return 'trending:github:$scope:window=${query.window.name}:board=${query.board.value}:language=$language';
   }
 
-  Future<TrendingDataSnapshot?> readSnapshot(TrendingQuery query, {String scope = 'anonymous'}) async {
+  Future<TrendingDigest?> readSnapshot(TrendingQuery query, {String scope = 'anonymous'}) async {
     try {
       final rows = await _db.query(
         _table,
@@ -50,7 +49,7 @@ class TrendingCacheDao {
     }
   }
 
-  Future<void> upsertSnapshot({required TrendingQuery query, String scope = 'anonymous', required TrendingDataSnapshot snapshot, required DateTime now}) async {
+  Future<void> upsertSnapshot({required TrendingQuery query, String scope = 'anonymous', required TrendingDigest snapshot, required DateTime now}) async {
     final key = cacheKey(query, scope: scope);
     final cachedAt = now.millisecondsSinceEpoch;
     try {
@@ -101,7 +100,7 @@ class TrendingCacheDao {
     }
   }
 
-  Map<String, Object?> _snapshotToJson(TrendingDataSnapshot snapshot) {
+  Map<String, Object?> _snapshotToJson(TrendingDigest snapshot) {
     return {
       'trendingRepos': snapshot.trendingRepos.map(githubRepoEntityToJson).toList(),
       'recentRepos': snapshot.recentRepos.map(githubRepoEntityToJson).toList(),
@@ -113,8 +112,8 @@ class TrendingCacheDao {
     };
   }
 
-  TrendingDataSnapshot _snapshotFromJson(Map<String, Object?> json) {
-    return TrendingDataSnapshot(
+  TrendingDigest _snapshotFromJson(Map<String, Object?> json) {
+    return TrendingDigest(
       trendingRepos: _list(json['trendingRepos']).map(githubRepoEntityFromJson).toList(),
       recentRepos: _list(json['recentRepos']).map(githubRepoEntityFromJson).toList(),
       languages: _list(json['languages']).map(_languageFromJson).toList(),

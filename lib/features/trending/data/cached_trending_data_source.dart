@@ -23,15 +23,15 @@ class CachedTrendingDataSource implements TrendingDataSource, FreshnessTrendingD
 
   // 同键并发合并:冷启动时多个 provider 同时 miss 缓存,
   // 只发一次远端请求,避免重复查询竞写同一快照。
-  final Map<String, Future<DataResult<TrendingDataSnapshot>>> _inFlight = {};
+  final Map<String, Future<DataResult<TrendingDigest>>> _inFlight = {};
 
   @override
-  Future<TrendingDataSnapshot> fetchTrending(TrendingQuery query, {bool force = false}) async {
+  Future<TrendingDigest> fetchTrending(TrendingQuery query, {bool force = false}) async {
     return (await fetchTrendingResult(query, force: force)).data;
   }
 
   @override
-  Future<DataResult<TrendingDataSnapshot>> fetchTrendingResult(TrendingQuery query, {bool force = false}) {
+  Future<DataResult<TrendingDigest>> fetchTrendingResult(TrendingQuery query, {bool force = false}) {
     final key = TrendingCacheDao.cacheKey(query, scope: cacheScope);
     final existing = _inFlight[key];
     if (existing != null && !force) {
@@ -46,9 +46,9 @@ class CachedTrendingDataSource implements TrendingDataSource, FreshnessTrendingD
     return future;
   }
 
-  Future<DataResult<TrendingDataSnapshot>> _fetch(TrendingQuery query, {required bool force}) async {
+  Future<DataResult<TrendingDigest>> _fetch(TrendingQuery query, {required bool force}) async {
     final current = now();
-    TrendingDataSnapshot? cached;
+    TrendingDigest? cached;
     var fresh = false;
     try {
       cached = await cache.readSnapshot(query, scope: cacheScope);

@@ -33,8 +33,8 @@ const List<TabSpec> appTabs = <TabSpec>[
 ];
 
 // 移动端底部 IA(5 项):
-// 总览 → AI 动态 → 发现 → 监控 → 我的
-// tech_hotspot 已由「总览」直接承接;trending / project 保留二级路由。
+// 首页 → AI → 发现 → 监控 → 我的
+// tech_hotspot 已由「首页」直接承接;trending / project 保留二级路由。
 const List<MobileTabSpec> mobileAppTabs = <MobileTabSpec>[
   MobileTabSpec(labelKey: 'mobile.home', branchIndex: 0),
   MobileTabSpec(labelKey: 'mobile.ai', branchIndex: 1),

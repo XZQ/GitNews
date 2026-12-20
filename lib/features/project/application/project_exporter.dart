@@ -40,40 +40,6 @@ class ProjectReportCopy {
     );
   }
 
-  static const zhCN = ProjectReportCopy(
-    title: 'AI资讯深度报告',
-    generatedAt: '生成时间',
-    repositoryCount: '仓库数量',
-    contributorCount: '贡献者数量',
-    popularRepositories: '热门仓库',
-    noRepositories: '暂无仓库数据。',
-    language: '语言',
-    stars: 'Star',
-    newStars: '新增 Star',
-    forks: 'Fork',
-    description: '简介',
-    contributors: '贡献者',
-    noContributors: '暂无贡献者数据。',
-    contributionUnit: '次贡献',
-  );
-
-  static const enUS = ProjectReportCopy(
-    title: 'Ai News Report',
-    generatedAt: 'Generated at',
-    repositoryCount: 'Repository count',
-    contributorCount: 'Contributor count',
-    popularRepositories: 'Popular repositories',
-    noRepositories: 'No repository data.',
-    language: 'Language',
-    stars: 'Stars',
-    newStars: 'New stars',
-    forks: 'Forks',
-    description: 'Description',
-    contributors: 'Contributors',
-    noContributors: 'No contributor data.',
-    contributionUnit: 'contributions',
-  );
-
   final String title;
   final String generatedAt;
   final String repositoryCount;
@@ -89,6 +55,9 @@ class ProjectReportCopy {
   final String noContributors;
   final String contributionUnit;
 }
+
+/* 导出目录名沿用当前产品名 GitNews(此前为旧品牌 GitHubIntelligence)。 */
+const String reportDirectoryName = 'GitNews/reports';
 
 String formatProjectDigestMarkdown(ProjectDigest digest, {required DateTime generatedAt, required ProjectReportCopy copy}) {
   final buffer = StringBuffer()
@@ -131,7 +100,7 @@ String formatProjectDigestMarkdown(ProjectDigest digest, {required DateTime gene
 }
 
 Future<File> writeProjectDigestMarkdown({required ProjectDigest digest, required Directory outputDirectory, required DateTime generatedAt, required ProjectReportCopy copy}) async {
-  final reportsDir = Directory('${outputDirectory.path}/GitHubIntelligence/reports');
+  final reportsDir = Directory('${outputDirectory.path}/$reportDirectoryName');
   await reportsDir.create(recursive: true);
   final file = File('${reportsDir.path}/report_${_stamp(generatedAt)}.md');
   return file.writeAsString(formatProjectDigestMarkdown(digest, generatedAt: generatedAt, copy: copy));

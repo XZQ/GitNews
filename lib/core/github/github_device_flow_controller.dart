@@ -51,8 +51,15 @@ class DeviceFlowState {
 class GithubDeviceFlowController extends Notifier<DeviceFlowState> {
   static const String _scope = 'read:user';
 
+  // 轮询间隔的安全区间:间隔为 0 会变成热循环,过大则登录迟迟没有结果。
+  static const int _minPollIntervalSeconds = 1;
+  static const int _maxPollIntervalSeconds = 300;
+
   Timer? _timer;
   String? _deviceCode;
+  // 代际令牌:每次 start / cancel 自增。迟到的旧请求(用户已重试或取消)据此
+  // 识别自己已被取代,不再打开浏览器、也不再开始轮询。
+  int _generation = 0;
 
   @override
   DeviceFlowState build() {
@@ -63,6 +70,10 @@ class GithubDeviceFlowController extends Notifier<DeviceFlowState> {
   Dio get _dio => ref.read(githubDeviceFlowDioProvider);
 
   Future<void> start() async {
+    // 重新开始登录时先停掉上一轮轮询,避免两个定时器同时请求。
+    final generation = ++_generation;
+    _timer?.cancel();
+    _deviceCode = null;
     if (!ApiEndpointsConfig.githubOAuthConfigured) {
       state = const DeviceFlowState(status: DeviceFlowStatus.error, error: 'not_configured');
       return;
@@ -74,6 +85,10 @@ class GithubDeviceFlowController extends Notifier<DeviceFlowState> {
         data: {'client_id': ApiEndpointsConfig.githubOAuthClientId, 'scope': _scope},
         options: Options(contentType: Headers.formUrlEncodedContentType, headers: {'Accept': 'application/json'}),
       );
+      if (generation != _generation) {
+        // 等待期间已被新一轮 start 或 cancel 取代,这一份设备码作废。
+        return;
+      }
       final data = resp.data;
       if (data == null) {
         throw const AppException(kind: AppExceptionKind.parse);
@@ -84,31 +99,40 @@ class GithubDeviceFlowController extends Notifier<DeviceFlowState> {
         userCode: GitHubJson.string(data['user_code']),
         verificationUri: GitHubJson.string(data['verification_uri']),
         verificationUriComplete: GitHubJson.nullableString(data['verification_uri_complete']),
-        interval: GitHubJson.intValue(data['interval']),
+        interval: GitHubJson.intValue(data['interval']).clamp(_minPollIntervalSeconds, _maxPollIntervalSeconds),
         expiresIn: GitHubJson.intValue(data['expires_in']),
       );
       final uri = state.verificationUriComplete ?? state.verificationUri;
       if (uri != null) {
         await launchUrl(Uri.parse(uri), mode: LaunchMode.externalApplication);
       }
-      _beginPolling();
+      _beginPolling(generation);
     } on DioException catch (e) {
+      if (generation != _generation) {
+        return;
+      }
       state = DeviceFlowState(status: DeviceFlowStatus.error, error: e.message ?? 'network');
     } on AppException catch (e) {
+      if (generation != _generation) {
+        return;
+      }
       state = DeviceFlowState(status: DeviceFlowStatus.error, error: e.kind.name);
     } catch (e) {
+      if (generation != _generation) {
+        return;
+      }
       state = DeviceFlowState(status: DeviceFlowStatus.error, error: e.toString());
     }
   }
 
-  void _beginPolling() {
+  void _beginPolling(int generation) {
     _timer?.cancel();
-    _timer = Timer.periodic(Duration(seconds: state.interval), (_) => _tick());
+    _timer = Timer.periodic(Duration(seconds: state.interval), (_) => _tick(generation));
   }
 
-  Future<void> _tick() async {
+  Future<void> _tick(int generation) async {
     final deviceCode = _deviceCode;
-    if (deviceCode == null) {
+    if (deviceCode == null || generation != _generation) {
       return;
     }
     try {
@@ -117,6 +141,9 @@ class GithubDeviceFlowController extends Notifier<DeviceFlowState> {
         data: {'client_id': ApiEndpointsConfig.githubOAuthClientId, 'device_code': deviceCode, 'grant_type': 'urn:ietf:params:oauth:grant-type:device_code'},
         options: Options(contentType: Headers.formUrlEncodedContentType, headers: {'Accept': 'application/json'}),
       );
+      if (generation != _generation) {
+        return;
+      }
       final data = resp.data;
       if (data == null) {
         return;
@@ -127,8 +154,8 @@ class GithubDeviceFlowController extends Notifier<DeviceFlowState> {
           return;
         }
         if (err == 'slow_down') {
-          state = state.copyWith(interval: state.interval + 5);
-          _beginPolling();
+          state = state.copyWith(interval: (state.interval + 5).clamp(_minPollIntervalSeconds, _maxPollIntervalSeconds));
+          _beginPolling(generation);
           return;
         }
         _timer?.cancel();
@@ -136,15 +163,21 @@ class GithubDeviceFlowController extends Notifier<DeviceFlowState> {
         return;
       }
       final token = GitHubJson.string(data['access_token']);
+      if (token.isEmpty) {
+        return;
+      }
       _timer?.cancel();
-      await _complete(token);
+      await _complete(token, generation);
     } on DioException {
       // 轮询期间网络抖动:保持等待,下次继续。
     }
   }
 
-  Future<void> _complete(String token) async {
+  Future<void> _complete(String token, int generation) async {
     await ref.read(githubTokenControllerProvider.notifier).setToken(token);
+    if (generation != _generation || !ref.mounted) {
+      return;
+    }
     try {
       final user = await DioClient.create().get<Map<String, Object?>>(
         ApiEndpointsConfig.githubUserPath,
@@ -158,10 +191,21 @@ class GithubDeviceFlowController extends Notifier<DeviceFlowState> {
     } catch (_) {
       // 即便拉不到用户信息,Token 已写入,不影响后续 API 调用。
     }
+    if (generation != _generation || !ref.mounted) {
+      return;
+    }
     state = const DeviceFlowState(status: DeviceFlowStatus.success);
   }
 
+  /* 仍在等待授权时取消;已有结果(成功 / 失败 / 过期)的流程保持不动。供离开登录页时调用。 */
+  void cancelIfWaiting() {
+    if (state.status == DeviceFlowStatus.awaiting || state.status == DeviceFlowStatus.polling) {
+      cancel();
+    }
+  }
+
   void cancel() {
+    _generation++;
     _timer?.cancel();
     _deviceCode = null;
     state = const DeviceFlowState();

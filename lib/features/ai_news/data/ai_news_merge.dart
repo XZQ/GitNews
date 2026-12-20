@@ -4,8 +4,13 @@ import '../domain/ai_news_item.dart';
 *多源条目合并与去重。
 *
 *身份优先级:id(RSS guid = REST id) → AI HOT permalink → 第三方原文 URL → 规范化标题。
+*标题只在发布时间相差 [aiNewsTitleMatchWindow] 以内时才算同一身份:周报、版本公告
+*这类固定栏目会隔期复用同一标题,相隔更久的同题条目是不同文章,不能被合并掉。
 *REST 主条目优先保留,但会吸收 RSS author/content:encoded 等补充字段。
 */
+const Duration aiNewsTitleMatchWindow = Duration(hours: 48);
+const String _titleKeyPrefix = 'title:';
+
 List<AiNewsItem> mergeAiNewsItems({required List<AiNewsItem> primary, required List<List<AiNewsItem>> extras}) {
   final indexes = <String, int>{};
   final merged = <AiNewsItem>[];
@@ -14,7 +19,14 @@ List<AiNewsItem> mergeAiNewsItems({required List<AiNewsItem> primary, required L
     final keys = _identityKeys(item);
     int? duplicateIndex;
     for (final key in keys) {
-      duplicateIndex ??= indexes[key];
+      final candidate = indexes[key];
+      if (candidate == null) {
+        continue;
+      }
+      if (key.startsWith(_titleKeyPrefix) && merged[candidate].publishedAt.difference(item.publishedAt).abs() > aiNewsTitleMatchWindow) {
+        continue;
+      }
+      duplicateIndex ??= candidate;
     }
     if (duplicateIndex != null) {
       final enriched = _enrich(merged[duplicateIndex], item);
@@ -44,7 +56,7 @@ List<String> _identityKeys(AiNewsItem item) {
   final permalink = normalizeAiNewsUrl(item.permalink);
   final originalUrl = normalizeAiNewsUrl(item.url);
   final title = normalizeAiNewsTitle(item.titleEn.isNotEmpty ? item.titleEn : item.title);
-  return [if (id.isNotEmpty) 'id:$id', if (permalink.isNotEmpty) 'permalink:$permalink', if (originalUrl.isNotEmpty) 'url:$originalUrl', if (title.isNotEmpty) 'title:$title'];
+  return [if (id.isNotEmpty) 'id:$id', if (permalink.isNotEmpty) 'permalink:$permalink', if (originalUrl.isNotEmpty) 'url:$originalUrl', if (title.isNotEmpty) '$_titleKeyPrefix$title'];
 }
 
 AiNewsItem _enrich(AiNewsItem primary, AiNewsItem supplement) {

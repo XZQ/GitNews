@@ -60,7 +60,7 @@ void main() {
     expect(find.text(item.title), findsOneWidget);
     expect(find.text(item.summary), findsOneWidget);
     expect(find.text(item.source), findsOneWidget);
-    expect(find.text(item.category.label), findsOneWidget);
+    expect(find.text(AppLocalizations(const Locale('zh', 'CN')).tr(item.category.labelKey)), findsOneWidget);
   });
 
   testWidgets('AI news title follows the English app locale', (tester) async {

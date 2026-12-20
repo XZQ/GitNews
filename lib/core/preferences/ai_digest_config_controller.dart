@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_session_controller.dart';
@@ -31,8 +33,11 @@ class AiDigestConfigController extends Notifier<AiDigestConfigState> {
 
   @override
   AiDigestConfigState build() {
-    _removeLegacyConfig();
-    return AiDigestConfigState(serviceUrl: ApiEndpointsConfig.aiEnrichmentProxyBaseUrl.trim(), isAuthenticated: ref.watch(authSessionControllerProvider).isAuthenticated);
+    // build 必须同步返回状态;旧密钥清理是尽力而为的后台动作,失败不影响公开资讯。
+    unawaited(_removeLegacyConfig());
+    // 只订阅登录与否:登录态翻转才重建,避免每次会话细节变化都重复清理与删除。
+    final isAuthenticated = ref.watch(authSessionControllerProvider.select((session) => session.isAuthenticated));
+    return AiDigestConfigState(serviceUrl: ApiEndpointsConfig.aiEnrichmentProxyBaseUrl.trim(), isAuthenticated: isAuthenticated);
   }
 
   /* 不读取旧密钥内容；清理失败不影响公开资讯。 */

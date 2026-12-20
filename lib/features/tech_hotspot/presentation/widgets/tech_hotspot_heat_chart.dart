@@ -23,7 +23,11 @@ class TechHotspotHeatChart extends StatelessWidget {
     if (values.isEmpty) {
       return AppCard(
         child: Center(
-          child: Text(l10n.tr('common.empty'), style: AppTypography.bodySmall.copyWith(color: colors.onSurfaceVariant)),
+          child: Text(
+            l10n.tr('tech_hotspot.heat.pending'),
+            textAlign: TextAlign.center,
+            style: AppTypography.bodySmall.copyWith(color: colors.onSurfaceVariant),
+          ),
         ),
       );
     }

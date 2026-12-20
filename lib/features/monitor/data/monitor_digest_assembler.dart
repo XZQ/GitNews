@@ -6,11 +6,17 @@ import '../domain/monitor_observation.dart';
 import '../domain/monitor_repository.dart';
 import '../domain/monitor_rule.dart';
 import '../domain/monitor_rule_evaluator.dart';
-import 'github_monitor_config.dart';
 import 'github_monitor_remote_repo_item.dart';
 import 'monitor_alert_event_dao.dart';
 import 'monitor_observation_dao.dart';
 
+/*
+*监控摘要装配器。
+*
+*仓库层数据的摘要只包含仓库与检查状态,告警列表固定为空:可见告警统一由
+*应用层 [applyMonitorAlertEvents] 从持久化告警事件合并(读取/归档状态也在
+*那里生效),避免两处各合并一次且口径漂移。
+*/
 class MonitorDigestAssembler {
   const MonitorDigestAssembler({required MonitorObservationDao observationDao, required MonitorAlertEventDao alertDao, required MonitorRuleEvaluator evaluator, required Set<String> enabledRuleIds})
     : _observationDao = observationDao,
@@ -23,25 +29,17 @@ class MonitorDigestAssembler {
   final MonitorRuleEvaluator _evaluator;
   final Set<String> _enabledRuleIds;
 
-  /* 基于完整仓库集合构建摘要，告警随后从持久存储合并。 */
+  /* 基于完整仓库集合构建摘要;告警由应用层从持久存储合并。 */
   MonitorDigest fromRepos(List<RepoEntity> repos, {Map<String, RepoCheckStatus> checks = const {}}) {
     return MonitorDigest(
       monitoredRepos: repos,
       checks: checks,
       alerts: const [],
-      stats: MonitorStats(
-        monitoredCount: repos.length,
-        monitoredDelta: 0,
-        unreadAlertCount: 0,
-        unreadAlertDelta: 0,
-        triggeredTodayCount: 0,
-        triggeredTodayDelta: 0,
-        totalAlertCount: 0,
-        totalAlertDelta: 0,
-      ),
+      stats: MonitorStats(monitoredCount: repos.length, unreadAlertCount: 0, triggeredTodayCount: 0, totalAlertCount: 0),
     );
   }
 
+  /* 记录本次观测并持久化命中的规则告警,与调用方的写事务语义保持一致。 */
   Future<void> recordObservationsAndAlerts(List<GithubMonitorRemoteRepoItem> responses, DateTime now) async {
     final events = <MonitorAlertEvent>[];
     for (final item in responses) {
@@ -51,52 +49,6 @@ class MonitorDigestAssembler {
       await _observationDao.record(current);
     }
     await _alertDao.upsertAll(events);
-  }
-
-  Future<MonitorDigest> withStoredAlerts(MonitorDigest digest, DateTime now) async {
-    // 归档行随时间累积,直接在 SQL 层过滤,避免每次刷新全量读入再内存丢弃。
-    final visible = await _alertDao.list(includeArchived: false);
-    return MonitorDigest(
-      monitoredRepos: digest.monitoredRepos,
-      checks: digest.checks,
-      alerts: [for (final event in visible) _toAlertEntity(event, now)],
-      stats: MonitorStats(
-        monitoredCount: digest.monitoredRepos.length,
-        monitoredDelta: 0,
-        unreadAlertCount: visible.where((event) => !event.isRead).length,
-        unreadAlertDelta: 0,
-        triggeredTodayCount: visible.where((event) => _isToday(event.observedAt, now)).length,
-        triggeredTodayDelta: 0,
-        totalAlertCount: visible.length,
-        totalAlertDelta: 0,
-      ),
-    );
-  }
-
-  AlertEntity _toAlertEntity(MonitorAlertEvent event, DateTime now) {
-    final value = switch (event.ruleId) {
-      MonitorRuleIds.starDailyRate => '${event.value.toStringAsFixed(1)}%',
-      MonitorRuleIds.issueHeatRatio => '${event.value.toStringAsFixed(1)}x',
-      _ => '+${event.value.round()}',
-    };
-    return AlertEntity(
-      id: event.id,
-      repoFullName: event.repoFullName,
-      ruleId: event.ruleId,
-      metric: event.ruleId,
-      value: value,
-      time: githubMonitorRelativeTime(event.observedAt, now),
-      severity: event.severity,
-      observedAt: event.observedAt,
-      readAt: event.readAt,
-      archivedAt: event.archivedAt,
-    );
-  }
-
-  bool _isToday(DateTime value, DateTime now) {
-    final local = value.toLocal();
-    final today = now.toLocal();
-    return local.year == today.year && local.month == today.month && local.day == today.day;
   }
 }
 

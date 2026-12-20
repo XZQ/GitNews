@@ -18,7 +18,9 @@ class AiNewsSearchResults {
   final Object? loadMoreError;
 }
 
-/// Pages the entire local library and keeps existing results available on failure.
+/*
+*对整个本地资讯库分页的搜索 notifier;失败时保留已有结果。
+*/
 class AiNewsLibrarySearchNotifier extends AsyncNotifier<AiNewsSearchResults> {
   AiNewsLibrarySearchNotifier(this.query);
   final String query;

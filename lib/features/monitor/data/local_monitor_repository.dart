@@ -17,16 +17,8 @@ class LocalMonitorRepository implements MonitorRepository {
       data: MonitorDigest(
         monitoredRepos: [...DemoData.trending, ...DemoData.recent].map((e) => e.toEntity()).toList(),
         alerts: const [],
-        stats: const MonitorStats(
-          monitoredCount: 28,
-          monitoredDelta: 4,
-          unreadAlertCount: 0,
-          unreadAlertDelta: 0,
-          triggeredTodayCount: 0,
-          triggeredTodayDelta: 0,
-          totalAlertCount: 0,
-          totalAlertDelta: 0,
-        ),
+        // 种子摘要的计数如实反映示例数据本身,不再附带任何增量。
+        stats: const MonitorStats(monitoredCount: 28, unreadAlertCount: 0, triggeredTodayCount: 0, totalAlertCount: 0),
       ),
     );
   }

@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
-import '../../../core/ai_hot/ai_hot_api_support.dart';
 import '../../../core/ai_hot/ai_hot_resource_cache.dart';
 import '../../../core/domain/data_freshness.dart';
 import '../../../core/network/dio_client.dart';
@@ -29,9 +28,10 @@ export 'ai_news_items_notifier.dart';
 // 例如测试可通过
 // `aiNewsDioProvider(AiNewsApiClient.baseUrl).overrideWithValue(mockDio)`
 // 注入带 mock adapter 的 Dio。
-final aiNewsDioProvider = Provider.family<Dio, String>(
-  (ref, baseUrl) => DioClient.create(baseUrl: baseUrl, headers: const {'Accept': AiHotApiSupport.jsonAccept, 'User-Agent': AiHotApiSupport.userAgent}),
-);
+// Accept / User-Agent / 条件验证器由 [AiHotResourceCache] 逐请求设置;这里传显式
+// 空表,是为了不让 [DioClient] 的默认值把 GitHub 专用的 Accept 与
+// X-GitHub-Api-Version 发给 AI HOT。
+final aiNewsDioProvider = Provider.family<Dio, String>((ref, baseUrl) => DioClient.create(baseUrl: baseUrl, headers: const {}));
 
 final aiHotResourceCacheProvider = Provider<AiHotResourceCache>(
   (ref) => AiHotResourceCache(dio: ref.watch(aiNewsDioProvider(AiNewsApiClient.baseUrl)), cache: ref.watch(jsonSnapshotCacheDaoProvider), now: ref.watch(clockProvider)),
@@ -43,13 +43,16 @@ final aiNewsApiClientProvider = Provider<AiNewsApiClient>((ref) => AiNewsApiClie
 // 走同一 keyed 工厂便于测试按 URL override。
 final aiNewsRssClientProvider = Provider<AiNewsRssClient>((ref) => AiNewsRssClient(ref.watch(aiHotResourceCacheProvider)));
 
+// 主源(精选流)仓库。后台提醒的检查点只认主源,需要绕过聚合单独读取它的验证结果。
+final aiNewsPrimaryRepositoryProvider = Provider<AiNewsRepository>((ref) => RemoteAiNewsRepository(ref.watch(aiNewsApiClientProvider)));
+
 // 聚合仓库:主源(精选流)+ 补充 RSS 源,head 页去重合并。
 // 任一源失败都不影响其余源;全部失败才抛错走缓存/种子降级。
 final aiNewsRepositoryProvider = Provider<AiNewsRepository>((ref) {
   final sources = ref.watch(aiNewsSourceControllerProvider);
   final controller = ref.read(aiNewsSourceControllerProvider.notifier);
   return AggregatedAiNewsRepository(
-    RemoteAiNewsRepository(ref.watch(aiNewsApiClientProvider)),
+    ref.watch(aiNewsPrimaryRepositoryProvider),
     ref.watch(aiNewsRssClientProvider),
     sources: sources.enabledConfigs,
     clock: ref.watch(clockProvider),
@@ -70,8 +73,19 @@ final aiHotLatestDailyProvider = FutureProvider.autoDispose<DataResult<AiHotDail
 // 最近 30 期日报索引。
 final aiHotDailyIndexProvider = FutureProvider.autoDispose<DataResult<List<AiHotDailyEntry>>>((ref) => ref.watch(aiHotRepositoryProvider).fetchDailies());
 
-// 指定日期官方日报。
-final aiHotDailyProvider = FutureProvider.autoDispose.family<DataResult<AiHotDailyReport>, String>((ref, date) => ref.watch(aiHotRepositoryProvider).fetchDaily(date));
+// 指定日期日报的手动刷新计数:自增后驱动下一次构建强制回源。
+final aiHotDailyRefreshTickProvider = StateProvider.family<int, String>((ref, date) => 0);
+
+// 指定日期官方日报。普通重建走 TTL 缓存;刷新 tick 自增后强制回源一次,
+// 随后把 tick 归零,避免此后每次重建都绕过缓存。
+final aiHotDailyProvider = FutureProvider.autoDispose.family<DataResult<AiHotDailyReport>, String>((ref, date) async {
+  final forced = ref.watch(aiHotDailyRefreshTickProvider(date)) > 0;
+  final result = await ref.watch(aiHotRepositoryProvider).fetchDaily(date, force: forced);
+  if (forced && ref.mounted) {
+    ref.read(aiHotDailyRefreshTickProvider(date).notifier).state = 0;
+  }
+  return result;
+});
 
 // AI HOT API/Skill 版本,长 TTL 且不影响内容加载。
 final aiHotVersionProvider = FutureProvider.autoDispose<DataResult<AiHotVersion>>((ref) => ref.watch(aiHotRepositoryProvider).fetchVersion());
@@ -87,27 +101,6 @@ final aiNewsCategoryFilterProvider = StateProvider<AiNewsCategory?>((ref) => nul
 
 // 顶部搜索框关键词。空字符串表示不过滤当前列表。
 final aiNewsSearchQueryProvider = StateProvider<String>((ref) => '');
-
-/* 
-*基于当前已加载列表做本地搜索过滤。
-*AI 动态当前仍由远端精选流 + 本地缓存驱动,搜索只过滤客户端已有条目,
-*避免每次输入都打到第三方接口。
-*/
-List<AiNewsItem> filterAiNewsItems(List<AiNewsItem> items, String query) {
-  final keyword = query.trim().toLowerCase();
-  if (keyword.isEmpty) {
-    return items;
-  }
-
-  return [
-    for (final item in items)
-      if (_aiNewsSearchText(item).contains(keyword)) item,
-  ];
-}
-
-String _aiNewsSearchText(AiNewsItem item) {
-  return [item.title, item.titleEn, item.summary, item.source, item.category.label, item.category.code].join(' ').toLowerCase();
-}
 
 // 资讯详情读取:详情页只依赖本地数据,避免再次请求远端或打开不稳定外站。
 // 优先条目缓存;缓存被清理后回退稍后读的实体快照(ai_news_state)。
@@ -155,5 +148,5 @@ List<AiNewsItem> selectRelatedAiNewsItems(List<AiNewsItem> items, {required AiNe
 // 让用户清楚当前看到的是实时、缓存还是种子兜底数据。
 final aiNewsFreshnessProvider = StateProvider<DataFreshness>((ref) => DataFreshness.live);
 
-/// Oldest validation time covering the complete current head query.
+// 覆盖当前完整 head 查询的最早一次远端验证时间。
 final aiNewsLastValidatedAtProvider = StateProvider<DateTime?>((ref) => null);

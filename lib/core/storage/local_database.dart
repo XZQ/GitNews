@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -27,29 +28,33 @@ class LocalDatabase {
   final String path;
 
   // 当前 schema 版本。每次新增迁移在 database_schema.dart 的迁移链末尾追加并自增此值。
-  static const int _kCurrentVersion = 7;
+  static const int _kCurrentVersion = 8;
+
+  /*
+  *统一的打开参数。生产与测试共用同一套 onCreate/onUpgrade/onDowngrade,
+  *降级行为由 test/core/storage/local_database_migration_test.dart 锁定。
+  */
+  @visibleForTesting
+  static OpenDatabaseOptions openOptions() => OpenDatabaseOptions(version: _kCurrentVersion, onCreate: bootstrapSchema, onUpgrade: onUpgradeSchema, onDowngrade: onDowngradeSchema);
 
   /* 
   *业务方拿到这个 executor 后,在自己的 DAO 内执行 SQL。
   *故意返回 [DatabaseExecutor] 而不是 [Database],让 feature DAO
-  *无法调用 `close()` / `setVersion` 等基础设施级 API。
+  无法调用 `close()` / `setVersion` 等基础设施级 API。
   */
   DatabaseExecutor get executor => _db;
 
   /* 
   *启动入口:初始化 FFI、打开或创建数据库、跑迁移。
   *桌面端通过 `sqflite_common_ffi` 提供的 `databaseFactoryFfi` 走原生
-  *SQLite;移动端未来接入时同样能复用此实现(sqflite_common_ffi 在
-  *Android/iOS 同样可工作)。
+  SQLite;移动端未来接入时同样能复用此实现(sqflite_common_ffi 在
+  Android/iOS 同样可工作)。
   */
   static Future<LocalDatabase> open() async {
     sqfliteFfiInit();
     final dir = await getApplicationSupportDirectory();
     final dbPath = p.join(dir.path, kDatabaseFileName);
-    final db = await databaseFactoryFfi.openDatabase(
-      dbPath,
-      options: OpenDatabaseOptions(version: _kCurrentVersion, onCreate: bootstrapSchema, onUpgrade: onUpgradeSchema),
-    );
+    final db = await databaseFactoryFfi.openDatabase(dbPath, options: openOptions());
     return LocalDatabase._(db, dbPath);
   }
 
@@ -60,10 +65,7 @@ class LocalDatabase {
   static Future<LocalDatabase> openInMemory() async {
     sqfliteFfiInit();
     const name = ':memory:';
-    final db = await databaseFactoryFfi.openDatabase(
-      name,
-      options: OpenDatabaseOptions(version: _kCurrentVersion, onCreate: bootstrapSchema, onUpgrade: onUpgradeSchema),
-    );
+    final db = await databaseFactoryFfi.openDatabase(name, options: openOptions());
     return LocalDatabase._(db, name);
   }
 
@@ -105,14 +107,6 @@ class LocalDatabase {
     } catch (e, st) {
       throw AppException(kind: AppExceptionKind.cache, cause: e, stack: st, meta: {'op': 'clearAll'});
     }
-  }
-
-  /*
-  *历史兼容入口:项目当前不设置自动容量上限,因此这里保持 no-op。
-  *手动清理仍走 [clearAll]。
-  */
-  Future<void> enforceCap() async {
-    return;
   }
 
   /* 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/preferences/preferences_write.dart';
 import '../di/providers.dart';
 
 /* 
@@ -27,7 +28,7 @@ class ThemeModeController extends Notifier<ThemeMode> {
     }
     state = mode;
     final prefs = ref.read(sharedPreferencesProvider);
-    await prefs.setString(_kKey, mode.name);
+    await writePreference(prefs.setString(_kKey, mode.name), op: 'theme_mode');
   }
 
   Future<void> toggle() async {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/i18n/app_localizations.dart';
+import '../../../core/i18n/relative_time_formatter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -136,7 +137,7 @@ class _AlertValue extends StatelessWidget {
           alert.value,
           style: AppTypography.labelMedium.copyWith(color: color, fontWeight: FontWeight.w600),
         ),
-        Text(alert.time, style: AppTypography.labelSmall.copyWith(color: colors.onSurfaceVariant)),
+        Text(monitorAlertTimeLabel(context, alert), style: AppTypography.labelSmall.copyWith(color: colors.onSurfaceVariant)),
       ],
     );
   }
@@ -195,6 +196,15 @@ List<AlertEntity> filterAlertsByState(List<AlertEntity> alerts, MonitorAlertFilt
         if (alert.severity == AlertSeverity.warning || alert.severity == AlertSeverity.danger) alert,
     ],
   };
+}
+
+/* 告警相对时间在展示层按观测时间即时本地化;缺少观测时间时返回空串。 */
+String monitorAlertTimeLabel(BuildContext context, AlertEntity alert) {
+  final observedAt = alert.observedAt;
+  if (observedAt == null) {
+    return '';
+  }
+  return formatRelativeTime(AppLocalizations.of(context), observedAt);
 }
 
 String monitorAlertMetricLabel(BuildContext context, AlertEntity alert) {

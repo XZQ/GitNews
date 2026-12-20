@@ -91,6 +91,35 @@ via AI HOT · https://aihot.virxact.com/items/item-123]]></description>
       expect(item.attributionSource, 'AI HOT');
       expect(item.selected, isTrue);
     });
+
+    // 回归:收尾标点的字符类此前写成 [。，,;)]]+] ,类在第一个 ] 处提前闭合,
+    // 只会去掉 ] ,紧跟 URL 的中文句号会残留在链接里。
+    test('原文链接后的收尾标点(含中文句号与全角括号)不进入 url', () {
+      const rssWithPunctuation = '''
+<rss version="2.0">
+  <channel>
+    <item>
+      <title>标点</title>
+      <link>https://example.com/a</link>
+      <description>阅读原文：https://example.com/original-x。</description>
+      <pubDate>Sat, 18 Jul 2026 04:47:25 GMT</pubDate>
+    </item>
+    <item>
+      <title>全角括号</title>
+      <link>https://example.com/b</link>
+      <description>阅读原文：https://example.com/original-y）。</description>
+      <pubDate>Sat, 18 Jul 2026 04:47:25 GMT</pubDate>
+    </item>
+  </channel>
+</rss>
+''';
+
+      const aiHotSource = AiNewsSourceConfig(id: 'aihot_selected', name: 'AI HOT 精选', feedUrl: 'https://aihot.virxact.com/feed.xml', categoryCode: 'industry', usesAiHotContract: true);
+      final items = parseAiNewsFeed(rssWithPunctuation, source: aiHotSource, fallbackTime: fallback);
+
+      expect(items[0].url, 'https://example.com/original-x');
+      expect(items[1].url, 'https://example.com/original-y');
+    });
   });
 
   group('parseAiNewsFeed / Atom', () {

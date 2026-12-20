@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -24,7 +26,7 @@ class AiNewsSearchResultsBody extends ConsumerWidget {
           loading: () => const AiNewsListSkeleton(),
           error: (error, _) => ErrorView(error: error.asAppException(), onRetry: () => ref.invalidate(provider)),
           data: (results) {
-            void loadMore() => ref.read(provider.notifier).loadMore();
+            void loadMore() => unawaited(ref.read(provider.notifier).loadMore());
             return AiNewsItemList(
               items: results.items,
               category: category,

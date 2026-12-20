@@ -55,7 +55,7 @@ void main() {
       await dao.upsertPage(
         category: null,
         cursor: null,
-        digest: AiNewsDigest(items: [makeItem('a'), makeItem('b')], count: 2, hasNext: true, nextCursor: 'cur'),
+        digest: AiNewsDigest(items: [makeItem('a'), makeItem('b')], hasNext: true, nextCursor: 'cur'),
         now: now,
       );
 
@@ -68,7 +68,7 @@ void main() {
       await dao.upsertPage(
         category: null,
         cursor: null,
-        digest: AiNewsDigest(items: [makeItem('a'), makeItem('b')], count: 2, hasNext: false),
+        digest: AiNewsDigest(items: [makeItem('a'), makeItem('b')], hasNext: false),
         now: DateTime.utc(2026, 6, 30, 10),
       );
 
@@ -85,7 +85,6 @@ void main() {
         cursor: null,
         digest: AiNewsDigest(
           items: [makeItem('rss', author: 'Author', content: 'Content', attributionSource: 'AI HOT')],
-          count: 1,
           hasNext: false,
         ),
         now: DateTime.utc(2026, 7, 19),
@@ -111,7 +110,7 @@ void main() {
       await dao.upsertPage(
         category: null,
         cursor: null,
-        digest: AiNewsDigest(items: [makeItem('a')], count: 1, hasNext: false),
+        digest: AiNewsDigest(items: [makeItem('a')], hasNext: false),
         now: fetched,
       );
 
@@ -129,7 +128,6 @@ void main() {
             makeItem('b', category: AiNewsCategory.paper),
             makeItem('c', category: AiNewsCategory.aiModels),
           ],
-          count: 3,
           hasNext: false,
         ),
         now: DateTime.utc(2026, 6, 30, 10),
@@ -145,7 +143,7 @@ void main() {
       await dao.upsertPage(
         category: null,
         cursor: null,
-        digest: AiNewsDigest(items: [makeItem('a')], count: 1, hasNext: false),
+        digest: AiNewsDigest(items: [makeItem('a')], hasNext: false),
         now: first,
       );
 
@@ -168,7 +166,6 @@ void main() {
               selected: false,
             ),
           ],
-          count: 1,
           hasNext: false,
         ),
         now: first.add(const Duration(minutes: 10)),
@@ -181,23 +178,12 @@ void main() {
       expect(items.first.selected, isFalse);
     });
 
-    test('clear should remove only ai_news_item rows', () async {
-      await dao.upsertPage(
-        category: null,
-        cursor: null,
-        digest: AiNewsDigest(items: [makeItem('a')], count: 1, hasNext: false),
-        now: DateTime.utc(2026, 6, 30, 10),
-      );
-      await dao.clear();
-      expect(await dao.readAll(), isEmpty);
-    });
-
     test('FTS5 search follows insert and replace updates', () async {
       final now = DateTime.utc(2026, 7, 16);
       await dao.upsertPage(
         category: null,
         cursor: null,
-        digest: AiNewsDigest(items: [makeItem('a', title: 'Quantum model benchmark')], count: 1, hasNext: false),
+        digest: AiNewsDigest(items: [makeItem('a', title: 'Quantum model benchmark')], hasNext: false),
         now: now,
       );
       expect((await dao.searchAll('quantum')).single.id, 'a');
@@ -205,7 +191,7 @@ void main() {
       await dao.upsertPage(
         category: null,
         cursor: null,
-        digest: AiNewsDigest(items: [makeItem('a', title: 'Vision model benchmark')], count: 1, hasNext: false),
+        digest: AiNewsDigest(items: [makeItem('a', title: 'Vision model benchmark')], hasNext: false),
         now: now,
       );
 
@@ -223,7 +209,6 @@ void main() {
             makeItem('new', title: 'Agent release', source: 'OpenAI', publishedAt: now),
             makeItem('old', title: 'Agent archive', source: 'Other', publishedAt: now.subtract(const Duration(days: 60))),
           ],
-          count: 2,
           hasNext: false,
         ),
         now: now,

@@ -78,7 +78,8 @@ void main() {
     expect(result.freshness, DataFreshness.live);
     expect(await observations.read('owner/repo'), hasLength(2));
     expect(await alerts.list(includeArchived: true), hasLength(4));
-    expect(result.data.alerts, hasLength(4));
+    // 仓库层摘要不再合并告警(由应用层 applyMonitorAlertEvents 统一合并),告警只落在事件表。
+    expect(result.data.alerts, isEmpty);
   });
 
   test('empty repository with null pushed_at parses successfully', () async {
@@ -247,7 +248,9 @@ void main() {
     expect(await observations.read('other/repo'), isEmpty);
   });
 
-  test('asynchronous history parse failures keep their controlled failure reason', () async {
+  // 本地历史快照里的坏点此前会让该仓库每次刷新都被判成「返回数据无效」且永不恢复;
+  // 现在坏点被跳过,GitHub 响应正常时照常成功,并由新观测覆盖自愈。
+  test('corrupt local history no longer fails the repository check and self-heals', () async {
     final now = DateTime.utc(2026, 10, 12);
     await cache.upsert(
       key: 'repo_snapshot_history:v1:owner/repo',
@@ -272,18 +275,15 @@ void main() {
 
     final result = await repository.getDigest(force: true);
 
-    expect(result.freshness, DataFreshness.staleCache);
-    expect(result.data.checks['owner/repo']?.failure, RepoCheckFailure.parse);
-    expect(await observations.read('owner/repo'), isEmpty);
+    expect(result.freshness, DataFreshness.live);
+    expect(result.data.checks['owner/repo']?.failure, isNull);
+    expect(await observations.read('owner/repo'), hasLength(1));
+    expect(((await cache.read('repo_snapshot_history:v1:owner/repo'))!['points'] as List<Object?>), hasLength(1));
   });
 }
 
 MonitorDigest emptyDigest() {
-  return const MonitorDigest(
-    monitoredRepos: [],
-    alerts: [],
-    stats: MonitorStats(monitoredCount: 0, monitoredDelta: 0, unreadAlertCount: 0, unreadAlertDelta: 0, triggeredTodayCount: 0, triggeredTodayDelta: 0, totalAlertCount: 0, totalAlertDelta: 0),
-  );
+  return const MonitorDigest(monitoredRepos: [], alerts: [], stats: MonitorStats(monitoredCount: 0, unreadAlertCount: 0, triggeredTodayCount: 0, totalAlertCount: 0));
 }
 
 Response<Map<String, Object?>> okResponse({required int stars, required int forks, required int issues, String fullName = 'owner/repo'}) {

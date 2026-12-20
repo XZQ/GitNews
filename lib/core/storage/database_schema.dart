@@ -2,6 +2,11 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 // SQLite 通用 schema 定义与迁移链。集中维护,避免 [LocalDatabase] 过长;
 // 业务表创建走 [_kBootstrap],版本升级走 [_kMigrations]。
+//
+// 早期版本在各表预留的 ext1..ext5 列从未被任何代码读写,新建库不再创建;
+// 通过升级链走过的旧库仍带有这些列,所有 SQL 都按列名读写,不受影响。
+// cache_meta 是例外:payload_hash / ext1 / ext2 分别存放 ETag、Last-Modified
+// 与验证失败标记(列名沿用历史),只有 ext3 被移除。
 
 const String _kCreateCacheMeta = '''
   CREATE TABLE IF NOT EXISTS cache_meta (
@@ -9,8 +14,7 @@ const String _kCreateCacheMeta = '''
     last_fetched_at  INTEGER NOT NULL,
     payload_hash     TEXT,
     ext1             TEXT,
-    ext2             INTEGER,
-    ext3             REAL
+    ext2             INTEGER
   )
 ''';
 
@@ -18,10 +22,7 @@ const String _kCreateTrendingSnapshotCache = '''
   CREATE TABLE IF NOT EXISTS trending_snapshot_cache (
     cache_key     TEXT PRIMARY KEY,
     payload_json  TEXT NOT NULL,
-    cached_at     INTEGER NOT NULL,
-    ext1          TEXT,
-    ext2          INTEGER,
-    ext3          REAL
+    cached_at     INTEGER NOT NULL
   )
 ''';
 
@@ -29,10 +30,7 @@ const String _kCreateJsonSnapshotCache = '''
   CREATE TABLE IF NOT EXISTS json_snapshot_cache (
     cache_key     TEXT PRIMARY KEY,
     payload_json  TEXT NOT NULL,
-    cached_at     INTEGER NOT NULL,
-    ext1          TEXT,
-    ext2          INTEGER,
-    ext3          REAL
+    cached_at     INTEGER NOT NULL
   )
 ''';
 
@@ -72,9 +70,7 @@ const String _kCreateAiNewsState = '''
     author        TEXT NOT NULL DEFAULT '',
     content       TEXT NOT NULL DEFAULT '',
     attribution_source TEXT NOT NULL DEFAULT '',
-    updated_at    INTEGER NOT NULL,
-    ext1          TEXT,
-    ext2          INTEGER
+    updated_at    INTEGER NOT NULL
   )
 ''';
 
@@ -171,16 +167,12 @@ const List<String> _kBootstrap = [
       author        TEXT NOT NULL DEFAULT '',
       content       TEXT NOT NULL DEFAULT '',
       attribution_source TEXT NOT NULL DEFAULT '',
-      cached_at     INTEGER NOT NULL,
-      ext1          TEXT,
-      ext2          TEXT,
-      ext3          INTEGER,
-      ext4          INTEGER,
-      ext5          REAL
+      cached_at     INTEGER NOT NULL
     )
   ''',
   'CREATE INDEX IF NOT EXISTS idx_ai_news_cached_at ON ai_news_item(cached_at)',
   'CREATE INDEX IF NOT EXISTS idx_ai_news_category  ON ai_news_item(category)',
+  'CREATE INDEX IF NOT EXISTS idx_ai_news_published_at ON ai_news_item(published_at DESC)',
   _kCreateTrendingSnapshotCache,
   'CREATE INDEX IF NOT EXISTS idx_trending_snapshot_cached_at ON trending_snapshot_cache(cached_at)',
   _kCreateJsonSnapshotCache,
@@ -206,7 +198,7 @@ const List<String> _kBootstrap = [
 // ```dart
 // (db) async => await db.execute('ALTER TABLE ai_news_item ADD COLUMN ext6 TEXT'),
 // ```
-const List<Future<void> Function(DatabaseExecutor)> _kMigrations = [_migrateV1ToV2, _migrateV2ToV3, _migrateV3ToV4, _migrateV4ToV5, _migrateV5ToV6, _migrateV6ToV7];
+const List<Future<void> Function(DatabaseExecutor)> _kMigrations = [_migrateV1ToV2, _migrateV2ToV3, _migrateV3ToV4, _migrateV4ToV5, _migrateV5ToV6, _migrateV6ToV7, _migrateV7ToV8];
 
 Future<void> _migrateV1ToV2(DatabaseExecutor db) async {
   await db.execute(_kCreateTrendingSnapshotCache);
@@ -266,6 +258,14 @@ Future<void> _migrateV6ToV7(DatabaseExecutor db) async {
   await _addColumnIfMissing(db, 'ai_news_state', 'attribution_source', "TEXT NOT NULL DEFAULT ''");
 }
 
+Future<void> _migrateV7ToV8(DatabaseExecutor db) async {
+  // 列表与搜索都按发布时间倒序取前 200 条,没有索引时每次都是全表排序。
+  await db.execute('CREATE INDEX IF NOT EXISTS idx_ai_news_published_at ON ai_news_item(published_at DESC)');
+  // cached_at 索引此前只存在于新建库的 DDL,经升级链走过的旧库一直没有;
+  // 保留期清理按它删除过期条目,这里一并补齐。
+  await db.execute('CREATE INDEX IF NOT EXISTS idx_ai_news_cached_at ON ai_news_item(cached_at)');
+}
+
 /* 为兼容新建表与历史表的交叉路径,仅在列缺失时执行 ALTER TABLE。 */
 Future<void> _addColumnIfMissing(DatabaseExecutor db, String table, String column, String definition) async {
   final columns = await db.rawQuery('PRAGMA table_info($table)');
@@ -287,4 +287,16 @@ Future<void> onUpgradeSchema(DatabaseExecutor db, int oldVersion, int newVersion
   for (var v = oldVersion; v < newVersion && v <= _kMigrations.length; v++) {
     await _kMigrations[v - 1](db);
   }
+}
+
+/*
+*旧版本应用打开更高版本的数据库:拒绝降级并抛错。
+*
+*sqflite 在未提供 onDowngrade 时默认走 onDatabaseDowngradeDelete,
+*会直接删库——收藏快照、观测历史、告警与提醒都会丢失,违背
+*「初始化失败不自动删除用户数据」。抛错后由启动流程进入恢复页,
+*原文件原样保留,等用户装回匹配的版本。
+*/
+Future<void> onDowngradeSchema(DatabaseExecutor db, int oldVersion, int newVersion) async {
+  throw StateError('database_downgrade: file v$oldVersion is newer than app v$newVersion');
 }

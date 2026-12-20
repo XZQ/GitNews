@@ -45,11 +45,8 @@ List<TechHeatPoint> buildTechHotspotHeatTrend(List<GithubTechHotspotTopicResult>
       return TechHeatPoint(label: labels[index], value: (sum / observed.length).roundToDouble());
     });
   }
-  final total = results.fold<int>(0, (sum, result) => sum + result.topic.heat);
-  const labels = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
-  return List<TechHeatPoint>.generate(labels.length, (index) {
-    return TechHeatPoint(label: labels[index], value: (total / results.length * (0.76 + index * 0.05)).roundToDouble());
-  });
+  // 没有真实观测历史时不合成示例周曲线:趋势只能来自观测,由界面显示「积累中」空态。
+  return const [];
 }
 
 List<String> buildTechHotspotTags(List<GithubTechHotspotTopicResult> results) {

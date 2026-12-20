@@ -66,7 +66,7 @@ class GithubMonitorRepository implements MonitorRepository {
     final fresh = cached != null && await _isFresh(now);
 
     if (!force && fresh) {
-      return DataResult(data: await _assembler.withStoredAlerts(cached, now), freshness: DataFreshness.freshCache, validatedAt: snapshot.validatedAt);
+      return DataResult(data: cached, freshness: DataFreshness.freshCache, validatedAt: snapshot.validatedAt);
     }
     if (_isRateLimited?.call() ?? false) {
       return _fallbackResult(cached, now, snapshot.validatedAt, RepoCheckFailure.rateLimit);
@@ -80,7 +80,7 @@ class GithubMonitorRepository implements MonitorRepository {
       await _assembler.recordObservationsAndAlerts(batch.responses, now);
       await _cache.upsert(key: cacheKey, payload: monitorDigestToJson(digest), now: now, validated: !batch.hasFailures);
       return DataResult(
-        data: await _assembler.withStoredAlerts(digest, now),
+        data: digest,
         freshness: batch.hasFailures ? DataFreshness.staleCache : DataFreshness.live,
         validatedAt: batch.hasFailures ? snapshot.validatedAt : now,
         revalidated: !batch.hasFailures,
@@ -104,7 +104,7 @@ class GithubMonitorRepository implements MonitorRepository {
     } catch (error) {
       AppLogger.warn('githubMonitorCacheStatus', meta: {'error': error.runtimeType.toString()});
     }
-    return DataResult(data: await _assembler.withStoredAlerts(digest, now), freshness: DataFreshness.staleCache, validatedAt: validatedAt);
+    return DataResult(data: digest, freshness: DataFreshness.staleCache, validatedAt: validatedAt);
   }
 
   Future<bool> _isFresh(DateTime now) async {
@@ -119,7 +119,7 @@ class GithubMonitorRepository implements MonitorRepository {
     try {
       await _cache.delete(cacheKey);
     } catch (_) {
-      // The in-memory stale value can still be used if refresh fails.
+      // 删除失败时保留损坏缓存行,下次读取仍会走同一条解析自愈路径。
     }
   }
 

@@ -51,7 +51,7 @@ void main() {
       ),
     );
 
-    final result = await client.fetchItems(category: 'industry', selectedOnly: true);
+    final result = await client.fetchItems(category: 'industry');
 
     expect(result.data.items.single.toDomain().attributionSource, 'AI HOT');
     final captured =

@@ -1,9 +1,13 @@
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../../../../core/config/cache_ttl_config.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/storage/cache_meta_dao.dart';
+import '../../../../core/utils/app_logger.dart';
 import '../domain/ai_news_item.dart';
 import '../domain/ai_news_library_filter.dart';
+import 'ai_news_filter_query.dart';
+import 'dto/ai_news_category_codec.dart';
 
 /* 
 *AI 资讯本地缓存 DAO。
@@ -59,43 +63,17 @@ class AiNewsCacheDao {
     try {
       final where = <String>[];
       final args = <Object?>[];
-      final selectedCategory = filter.category ?? category;
       if (useFts) {
         where.add('ai_news_fts MATCH ?');
         args.add(_ftsQuery(keyword));
       } else if (keyword.isNotEmpty) {
-        for (final token in keyword.toLowerCase().split(RegExp(r'\s+'))) {
-          where.add('(instr(lower(i.title), ?) > 0 OR instr(lower(i.title_en), ?) > 0 OR instr(lower(i.summary), ?) > 0 OR instr(lower(i.source), ?) > 0)');
-          args.addAll(List.filled(4, token));
-        }
+        final keywordFragment = AiNewsFilterQuery.substringKeyword(keyword, itemPrefix: 'i.');
+        where.addAll(keywordFragment.clauses);
+        args.addAll(keywordFragment.args);
       }
-      if (selectedCategory != null) {
-        where.add('i.category = ?');
-        args.add(selectedCategory.code);
-      }
-      final source = filter.source?.trim();
-      if (source != null && source.isNotEmpty) {
-        where.add('i.source = ?');
-        args.add(source);
-      }
-      if (filter.publishedAfter != null) {
-        where.add('i.published_at >= ?');
-        args.add(filter.publishedAfter!.millisecondsSinceEpoch);
-      }
-      if (filter.publishedBefore != null) {
-        where.add('i.published_at < ?');
-        args.add(filter.publishedBefore!.millisecondsSinceEpoch);
-      }
-      switch (filter.read) {
-        case AiNewsReadFilter.all:
-          break;
-        case AiNewsReadFilter.unread:
-          where.add('s.read_at IS NULL');
-          break;
-        case AiNewsReadFilter.read:
-          where.add('s.read_at IS NOT NULL');
-          break;
-      }
+      final filters = AiNewsFilterQuery.libraryFilters(filter, category: category, itemPrefix: 'i.', readPrefix: 's.');
+      where.addAll(filters.clauses);
+      args.addAll(filters.args);
       final rows = await _db.rawQuery(
         'SELECT i.* FROM ${useFts ? 'ai_news_fts JOIN ai_news_item i ON i.id = ai_news_fts.item_id' : 'ai_news_item i'} '
         'LEFT JOIN ai_news_state s ON s.item_id = i.id '
@@ -171,6 +149,8 @@ class AiNewsCacheDao {
       await batch.commit(noResult: true);
       if (validated) {
         await _meta.upsert(cacheKey(category: category, cursor: cursor), now);
+        // 每次成功回源后收敛过期条目,兑现 README 的保留窗口承诺。
+        await pruneStale(now: now, retainFor: CacheTtlConfig.newsRetention);
       } else {
         await markValidationFailed(category: category, cursor: cursor);
       }
@@ -197,22 +177,30 @@ class AiNewsCacheDao {
 
   Future<void> markValidationFailed({AiNewsCategory? category, String? cursor}) => _meta.markValidationFailed(cacheKey(category: category, cursor: cursor));
 
-  /* 
-  *清空所有 AI 资讯条目(不动 meta)。
-  *全局清空走 [LocalDatabase.clearAll]——它同时会清掉 meta 与其它 feature 表。
+  /*
+  *清理超过 [retainFor] 未再被任何一页重新写入的条目。
+  *仅当最近 [retainFor] 内有过一次成功回源时才清理:离线多日后打开时,
+  *过期缓存仍比空列表可用,留到恢复联网、新数据落盘后再收敛。
+  *清理失败不影响已写入的页面,只留日志。
   */
-  Future<void> clear() async {
+  Future<void> pruneStale({required DateTime now, required Duration retainFor}) async {
     try {
-      await _db.delete(_table);
-    } catch (e, st) {
-      throw AppException(kind: AppExceptionKind.cache, cause: e, stack: st, meta: {'op': 'clear'});
+      final cutoff = now.millisecondsSinceEpoch - retainFor.inMilliseconds;
+      final rows = await _db.rawQuery('SELECT MAX(cached_at) AS newest FROM $_table');
+      final newest = rows.first['newest'] as int?;
+      if (newest == null || newest < cutoff) {
+        return;
+      }
+      await _db.delete(_table, where: 'cached_at < ?', whereArgs: [cutoff]);
+    } catch (e) {
+      AppLogger.warn('aiNews.pruneFailed', meta: {'op': 'pruneStale', 'error': e.runtimeType.toString()});
     }
   }
 
   static AiNewsItem _rowToItem(Map<String, Object?> row) {
     return AiNewsItem(
       id: row['id'] as String,
-      category: AiNewsCategory.fromCode(row['category'] as String?) ?? AiNewsCategory.industry,
+      category: AiNewsCategoryCodec.decode(row['category'] as String?, op: 'cacheRow'),
       title: row['title'] as String,
       titleEn: row['title_en'] as String,
       summary: row['summary'] as String,

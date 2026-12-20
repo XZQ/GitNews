@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/preferences/preferences_write.dart';
 import '../di/providers.dart';
 import '../router/route_specs.dart';
 
@@ -27,7 +28,7 @@ class StartupTabController extends Notifier<String> {
       return;
     }
     state = segment;
-    await ref.read(sharedPreferencesProvider).setString(_kKey, segment);
+    await writePreference(ref.read(sharedPreferencesProvider).setString(_kKey, segment), op: 'startup_tab');
   }
 }
 

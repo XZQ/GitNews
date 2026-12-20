@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../utils/format_compact_count.dart';
 
 /*
 *折线 / 面积图(Star 趋势),支持双系列(当前 vs 昨日)。
@@ -199,7 +200,7 @@ class StarTrendChart extends StatelessWidget {
           : interval < 100000
           ? 1
           : 0;
-      return '$sign${(absolute / 1000000).toStringAsFixed(decimals)}M';
+      return '$sign${formatCompactCount(absolute, decimals: decimals)}';
     }
     if (absolute >= 1000) {
       final decimals = interval < 100
@@ -207,7 +208,7 @@ class StarTrendChart extends StatelessWidget {
           : interval < 1000
           ? 1
           : 0;
-      return '$sign${(absolute / 1000).toStringAsFixed(decimals)}k';
+      return '$sign${formatCompactCount(absolute, decimals: decimals)}';
     }
     final decimals = interval < 0.1
         ? 2

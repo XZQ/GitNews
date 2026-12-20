@@ -1,7 +1,7 @@
 import '../domain/ai_news_feedback.dart';
 import '../domain/ai_news_item.dart';
 
-/// Apply interest after event formation so clustering cannot undo the ranking.
+/* 先聚类再应用兴趣排序,避免聚类打乱兴趣排名。 */
 List<AiNewsEventCluster> clusterAndRankAiNewsEvents(List<AiNewsItem> items, AiNewsInterestProfile profile) {
   final clusters = clusterAiNewsEvents(items);
   final byId = {for (final cluster in clusters) cluster.primary.id: cluster};
@@ -24,22 +24,26 @@ class AiNewsEventCluster {
 */
 List<AiNewsEventCluster> clusterAiNewsEvents(List<AiNewsItem> items, {Duration timeWindow = const Duration(hours: 48), double similarityThreshold = 0.52}) {
   final clusters = <List<AiNewsItem>>[];
+  // 每个簇的比较基准(首条)只分词一次;逐对比较时不再重复分词。
+  final benchmarkTokens = <Set<String>>[];
   for (final item in items) {
     final tokens = _titleTokens(item.title.isEmpty ? item.titleEn : item.title);
     List<AiNewsItem>? match;
-    for (final cluster in clusters) {
-      final candidate = cluster.first;
-      final distance = item.publishedAt.difference(candidate.publishedAt).abs();
+    for (var index = 0; index < clusters.length; index++) {
+      final distance = item.publishedAt.difference(clusters[index].first.publishedAt).abs();
       if (distance > timeWindow) {
         continue;
       }
-      final candidateTokens = _titleTokens(candidate.title.isEmpty ? candidate.titleEn : candidate.title);
-      if (_jaccard(tokens, candidateTokens) >= similarityThreshold) {
-        match = cluster;
+      if (_jaccard(tokens, benchmarkTokens[index]) >= similarityThreshold) {
+        match = clusters[index];
         break;
       }
     }
-    (match ?? (clusters..add(<AiNewsItem>[])).last).add(item);
+    if (match == null) {
+      clusters.add(<AiNewsItem>[]);
+      benchmarkTokens.add(tokens);
+    }
+    clusters.last.add(item);
   }
 
   final result = [for (final cluster in clusters) AiNewsEventCluster(primary: _primary(cluster), items: List.unmodifiable(cluster))];
@@ -56,15 +60,19 @@ AiNewsItem _primary(List<AiNewsItem> items) {
   return sorted.first;
 }
 
+final RegExp _kNoise = RegExp(r'[^a-z0-9\u4e00-\u9fff]+');
+final RegExp _kToken = RegExp(r'[a-z0-9]+|[\u4e00-\u9fff]+');
+final RegExp _kHan = RegExp(r'^[\u4e00-\u9fff]+$');
+
 Set<String> _titleTokens(String title) {
-  final normalized = title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9\u4e00-\u9fff]+'), ' ');
+  final normalized = title.toLowerCase().replaceAll(_kNoise, ' ');
   final result = <String>{};
-  for (final match in RegExp(r'[a-z0-9]+|[\u4e00-\u9fff]+').allMatches(normalized)) {
+  for (final match in _kToken.allMatches(normalized)) {
     final token = match.group(0)!;
     if (_stopWords.contains(token)) {
       continue;
     }
-    if (RegExp(r'^[\u4e00-\u9fff]+$').hasMatch(token) && token.length > 2) {
+    if (_kHan.hasMatch(token) && token.length > 2) {
       for (var index = 0; index < token.length - 1; index++) {
         result.add(token.substring(index, index + 2));
       }

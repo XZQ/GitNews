@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../domain/data_freshness.dart';
 import '../errors/app_exception.dart';
+import '../github/github_api_support.dart';
 import '../storage/cache_meta_dao.dart';
 import '../storage/json_snapshot_cache_dao.dart';
 import 'ai_hot_api_support.dart';
@@ -85,9 +86,9 @@ class AiHotResourceCache {
         if (cached == null) {
           throw AppException(kind: AppExceptionKind.cache, meta: {'op': 'aiHotResource.304WithoutPayload', 'key': key});
         }
-        await _cache.upsertWithValidators(
+        // payload 未变化,只推进验证时间与校验器。
+        await _cache.touch(
           key: key,
-          payload: {'kind': kind, 'data': cached},
           validators: _responseValidators(response, fallback: entry.validators),
           now: now,
         );
@@ -126,7 +127,7 @@ class AiHotResourceCache {
 
   /* 生成按 query 隔离的稳定快照 key。 */
   static String cacheKey({required String url, Map<String, Object?>? queryParameters}) {
-    final query = queryParameters == null || queryParameters.isEmpty ? '' : _canonicalQuery(queryParameters);
+    final query = queryParameters == null || queryParameters.isEmpty ? '' : GitHubApiSupport.canonicalQuery(queryParameters);
     return 'ai_hot_resource:v1:GET:$url$query';
   }
 
@@ -158,10 +159,5 @@ class AiHotResourceCache {
       return raw;
     }
     throw const FormatException('Expected non-empty text');
-  }
-
-  static String _canonicalQuery(Map<String, Object?> parameters) {
-    final keys = parameters.keys.toList()..sort();
-    return '?${[for (final key in keys) '${Uri.encodeQueryComponent(key)}=${Uri.encodeQueryComponent('${parameters[key]}')}'].join('&')}';
   }
 }

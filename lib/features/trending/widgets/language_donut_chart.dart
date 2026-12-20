@@ -4,15 +4,16 @@ import '../../../core/theme/app_typography.dart';
 import '../domain/entities.dart';
 
 /* 
-*语言占比环形图(中心洞口显示总量)。
+*语言占比环形图。
+*
+*中心洞口展示占比最高的语言及其百分比,数值完全来自 [data];列表为空时
+*只绘制底洞,不显示任何与数据无关的示例数字。
 */
 class LanguageDonutChart extends StatelessWidget {
-  const LanguageDonutChart({required this.data, required this.holeColor, this.centerValue = '2.36M', this.centerLabel = '总 Star 增长', super.key});
+  const LanguageDonutChart({required this.data, required this.holeColor, super.key});
 
   final List<LanguageEntity> data;
   final Color holeColor;
-  final String centerValue;
-  final String centerLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -20,15 +21,39 @@ class LanguageDonutChart extends StatelessWidget {
       height: 200,
       child: CustomPaint(
         painter: _DonutPainter(data: data, holeColor: holeColor),
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(centerValue, style: AppTypography.displayMedium.copyWith(color: Theme.of(context).colorScheme.onSurface)),
-              Text(centerLabel, style: AppTypography.labelMedium.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-            ],
+        child: data.isEmpty ? const SizedBox.shrink() : _DonutCenter(leading: data.reduce((a, b) => a.percent >= b.percent ? a : b)),
+      ),
+    );
+  }
+}
+
+/*
+*环形图中心:领先语言的占比与名称。
+*/
+class _DonutCenter extends StatelessWidget {
+  const _DonutCenter({required this.leading});
+
+  final LanguageEntity leading;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('${leading.percent.toStringAsFixed(1)}%', style: AppTypography.displayMedium.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+          const SizedBox(height: 2),
+          SizedBox(
+            width: 96,
+            child: Text(
+              leading.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: AppTypography.labelMedium.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

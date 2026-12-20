@@ -60,7 +60,6 @@ class TrendingQuery {
   final TrendingBoard board;
 
   bool get hasLanguageFilter => language.trim().toLowerCase() != 'all';
-  bool get hasBoardFilter => board != TrendingBoard.all;
 }
 
 /*

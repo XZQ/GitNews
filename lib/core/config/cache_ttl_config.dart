@@ -49,9 +49,12 @@ class CacheTtlConfig {
   // 发现页(流行仓库 / AI Agent Skills 搜索,用户感知较实时)。
   static const Duration discover = Duration(hours: 6);
 
-  // Agent Skills 排行榜(第三方源每日更新)。
+  // 发现页 Agent Skills 榜(GitHub Search 结果,榜单变化慢)。
   static const Duration skills = Duration(hours: 24);
 
   // 资讯与缓存元数据的保留窗口(后台去重裁剪与启动清理共用)。
   static const Duration newsRetention = Duration(days: 2);
+
+  // 已读提醒的保留窗口;过期后在后台刷新时清理,未读提醒不自动清理。
+  static const Duration readReminderRetention = Duration(days: 30);
 }

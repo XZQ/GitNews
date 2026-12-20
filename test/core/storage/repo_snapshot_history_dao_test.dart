@@ -48,10 +48,48 @@ void main() {
     await dao.record(fullName: 'openai/codex', stars: 999, forks: 99, capturedAt: DateTime.utc(2026, 8, 1, 23));
 
     final trend = await dao.starTrend('openai/codex');
-    final forkTrend = await dao.forkTrend('openai/codex');
 
     expect(trend?.values.length, repoSnapshotHistoryMaxPoints);
     expect(trend?.values.last, 999);
-    expect(forkTrend?.values.last, 99);
+  });
+
+  group('损坏的历史快照', () {
+    late JsonSnapshotCacheDao cache;
+
+    setUp(() {
+      cache = JsonSnapshotCacheDao(db.executor, CacheMetaDao(db.executor));
+    });
+
+    test('单个坏点只被跳过,其余观测点仍可用', () async {
+      await cache.upsert(
+        key: 'repo_snapshot_history:v1:openai/codex',
+        payload: {
+          'fullName': 'openai/codex',
+          'points': [
+            {'day': '2026-07-01', 'stars': 100, 'forks': 10, 'capturedAt': '2026-07-01T08:00:00.000Z'},
+            {'day': '2026-07-02', 'stars': 'bad', 'forks': 11, 'capturedAt': '2026-07-02T08:00:00.000Z'},
+            {'day': '2026-07-03', 'stars': 130, 'forks': 13, 'capturedAt': 'not-a-date'},
+          ],
+        },
+        now: DateTime.utc(2026, 7, 3),
+      );
+
+      expect((await dao.starTrend('openai/codex'))?.values, isNull, reason: '只剩一个有效点,不构成趋势');
+
+      await dao.record(fullName: 'openai/codex', stars: 150, forks: 15, capturedAt: DateTime.utc(2026, 7, 4, 8));
+
+      expect((await dao.starTrend('openai/codex'))?.values, [100, 150]);
+    });
+
+    test('payload 整体损坏时按空历史处理,由下一次记录覆盖自愈', () async {
+      const key = 'repo_snapshot_history:v1:vllm-project/vllm';
+      await cache.upsert(key: key, payload: {'points': 'not-a-list'}, now: DateTime.utc(2026, 7, 3));
+
+      expect(await dao.starTrend('vllm-project/vllm'), isNull);
+
+      await dao.record(fullName: 'vllm-project/vllm', stars: 10, forks: 1, capturedAt: DateTime.utc(2026, 7, 4, 8));
+
+      expect((await cache.read(key))?['points'], hasLength(1));
+    });
   });
 }

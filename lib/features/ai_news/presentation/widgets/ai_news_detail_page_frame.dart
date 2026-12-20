@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/utils/breakpoint.dart';
 import 'ai_news_detail_tokens.dart';
 
 /*
@@ -22,7 +23,7 @@ class AiNewsDetailPageFrame extends StatelessWidget {
       color: Theme.of(context).scaffoldBackgroundColor,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final horizontal = constraints.maxWidth < 600 ? AppSpacing.lg : AppSpacing.xxl;
+          final horizontal = constraints.maxWidth < Breakpoints.compactMax ? AppSpacing.lg : AppSpacing.xxl;
           return SingleChildScrollView(
             key: scrollKey,
             padding: EdgeInsets.fromLTRB(horizontal, AppSpacing.lg, horizontal, AppSpacing.xxl),

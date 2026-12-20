@@ -97,12 +97,14 @@ GoRouter _router(List<AiNewsItem> items, {bool search = false}) => GoRouter(
   routes: [
     GoRoute(
       path: '/ai_news',
+      name: 'ai_news',
       builder: (_, __) => Scaffold(
         body: AiNewsItemList(items: items, category: null, query: '', staticList: true, searchResults: search),
       ),
       routes: [
         GoRoute(
           path: 'detail/:id',
+          name: 'ai_news_detail',
           builder: (_, state) => Scaffold(body: Text('opened:${state.pathParameters['id']}')),
         ),
       ],

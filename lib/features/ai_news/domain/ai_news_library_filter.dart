@@ -16,24 +16,4 @@ class AiNewsLibraryFilter {
   final AiNewsReadFilter read;
 
   bool get isActive => category != null || source != null || publishedAfter != null || publishedBefore != null || read != AiNewsReadFilter.all;
-
-  AiNewsLibraryFilter copyWith({
-    AiNewsCategory? category,
-    String? source,
-    DateTime? publishedAfter,
-    DateTime? publishedBefore,
-    AiNewsReadFilter? read,
-    bool clearCategory = false,
-    bool clearSource = false,
-    bool clearPublishedAfter = false,
-    bool clearPublishedBefore = false,
-  }) {
-    return AiNewsLibraryFilter(
-      category: clearCategory ? null : (category ?? this.category),
-      source: clearSource ? null : (source ?? this.source),
-      publishedAfter: clearPublishedAfter ? null : (publishedAfter ?? this.publishedAfter),
-      publishedBefore: clearPublishedBefore ? null : (publishedBefore ?? this.publishedBefore),
-      read: read ?? this.read,
-    );
-  }
 }

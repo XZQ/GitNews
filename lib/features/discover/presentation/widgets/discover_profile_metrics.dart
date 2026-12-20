@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/utils/format_compact_count.dart';
 
 class DiscoverProfileMetricPill extends StatelessWidget {
   const DiscoverProfileMetricPill({required this.text, required this.color, super.key});
@@ -49,10 +50,6 @@ class DiscoverProfileIconMetric extends StatelessWidget {
   }
 }
 
-String shortNumber(int value) => switch (value) {
-  >= 1000000 => '${(value / 1000000).toStringAsFixed(1)}M',
-  >= 1000 => '${(value / 1000).toStringAsFixed(1)}k',
-  _ => value.toString(),
-};
+String shortNumber(int value) => formatCompactCount(value);
 
 String placeholderOrNumber(int value, bool enriched) => enriched ? shortNumber(value) : '—';

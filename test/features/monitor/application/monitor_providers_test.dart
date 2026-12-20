@@ -27,7 +27,7 @@ RepoEntity _repo(String fullName, {String description = 'AI coding project', Str
   return RepoEntity(fullName: fullName, description: description, language: language, starCount: 1200, starDelta: 80, forkCount: 30, accentArgb: 0xFF00A389);
 }
 
-const _stats = MonitorStats(monitoredCount: 2, monitoredDelta: 1, unreadAlertCount: 1, unreadAlertDelta: 1, triggeredTodayCount: 1, triggeredTodayDelta: 0, totalAlertCount: 3, totalAlertDelta: 1);
+const _stats = MonitorStats(monitoredCount: 2, unreadAlertCount: 1, triggeredTodayCount: 1, totalAlertCount: 3);
 
 void main() {
   group('monitor repository selection', () {
@@ -71,11 +71,7 @@ void main() {
       when(repo.getDigest).thenAnswer(
         (_) async => const DataResult(
           freshness: DataFreshness.seed,
-          data: MonitorDigest(
-            monitoredRepos: [],
-            alerts: [],
-            stats: MonitorStats(monitoredCount: 0, monitoredDelta: 0, unreadAlertCount: 0, unreadAlertDelta: 0, triggeredTodayCount: 0, triggeredTodayDelta: 0, totalAlertCount: 0, totalAlertDelta: 0),
-          ),
+          data: MonitorDigest(monitoredRepos: [], alerts: [], stats: MonitorStats(monitoredCount: 0, unreadAlertCount: 0, triggeredTodayCount: 0, totalAlertCount: 0)),
         ),
       );
 
@@ -113,8 +109,8 @@ void main() {
 
     test('filterMonitorAlerts should match alert fields', () {
       const alerts = [
-        AlertEntity(repoFullName: 'openai/codex', metric: 'Star 增速异常', value: '+240', time: '10 分钟前', severity: AlertSeverity.warning),
-        AlertEntity(repoFullName: 'vercel/next.js', metric: 'Fork 增速', value: '+52', time: '1 小时前', severity: AlertSeverity.info),
+        AlertEntity(repoFullName: 'openai/codex', metric: 'Star 增速异常', value: '+240', severity: AlertSeverity.warning),
+        AlertEntity(repoFullName: 'vercel/next.js', metric: 'Fork 增速', value: '+52', severity: AlertSeverity.info),
       ];
 
       expect(filterMonitorAlerts(alerts, '').length, 2);
@@ -134,7 +130,7 @@ void main() {
               _repo('openai/codex', language: 'TypeScript'),
               _repo('vercel/next.js', language: 'JavaScript'),
             ],
-            alerts: const [AlertEntity(repoFullName: 'openai/codex', metric: 'Star 增速异常', value: '+240', time: '10 分钟前', severity: AlertSeverity.warning)],
+            alerts: const [AlertEntity(repoFullName: 'openai/codex', metric: 'Star 增速异常', value: '+240', severity: AlertSeverity.warning)],
             stats: _stats,
           ),
         ),
@@ -257,21 +253,12 @@ void main() {
 
     test('unread filter reads durable timestamps from alert entities', () {
       final alerts = [
-        AlertEntity(
-          id: 'unread',
-          repoFullName: 'openai/codex',
-          metric: MonitorRuleIds.starDailyDelta,
-          value: '+200',
-          time: '刚刚',
-          severity: AlertSeverity.warning,
-          observedAt: DateTime.utc(2026, 7, 3),
-        ),
+        AlertEntity(id: 'unread', repoFullName: 'openai/codex', metric: MonitorRuleIds.starDailyDelta, value: '+200', severity: AlertSeverity.warning, observedAt: DateTime.utc(2026, 7, 3)),
         AlertEntity(
           id: 'read',
           repoFullName: 'openai/codex',
           metric: MonitorRuleIds.forkDailyDelta,
           value: '+50',
-          time: '刚刚',
           severity: AlertSeverity.info,
           observedAt: DateTime.utc(2026, 7, 3),
           readAt: DateTime.utc(2026, 7, 3, 1),

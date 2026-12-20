@@ -39,9 +39,8 @@ class DiscoverMonitorRow extends ConsumerWidget {
     final controller = ref.read(localContentControllerProvider.notifier);
     final radius = BorderRadius.circular(AppRadius.lg);
     final avatarSize = compact ? 40.0 : AppSpacing.xxl;
-    final avatarAccent = _avatarAccent(repo.language, accent);
-    final metricAccent = _metricAccent(repo.language, accent, colors.onSurfaceVariant);
-    final avatarForeground = compact ? avatarAccent : accent;
+    // 头像底色与语言圆点共用同一套语言强调色,同一仓库两处不再出现不同颜色。
+    final languageAccent = _languageAccent(repo.language, accent, AppColors.accentPurple);
 
     final content = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -50,13 +49,13 @@ class DiscoverMonitorRow extends ConsumerWidget {
           width: avatarSize,
           height: avatarSize,
           decoration: BoxDecoration(
-            color: avatarAccent.withValues(alpha: compact ? 0.14 : 0.16),
+            color: languageAccent.withValues(alpha: compact ? 0.14 : 0.16),
             borderRadius: BorderRadius.circular(compact ? AppRadius.md : AppRadius.sm),
           ),
           alignment: Alignment.center,
           child: Text(
             repo.language.isNotEmpty ? repo.language.characters.first.toUpperCase() : '?',
-            style: (compact ? AppTypography.headlineMedium : AppTypography.titleSmall).copyWith(color: avatarForeground, fontWeight: FontWeight.w800),
+            style: (compact ? AppTypography.headlineMedium : AppTypography.titleSmall).copyWith(color: languageAccent, fontWeight: FontWeight.w800),
           ),
         ),
         const SizedBox(width: AppSpacing.md),
@@ -74,7 +73,7 @@ class DiscoverMonitorRow extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               if (compact)
-                _MobileMetrics(repo: repo, accent: metricAccent)
+                _MobileMetrics(repo: repo, accent: languageAccent)
               else
                 Wrap(
                   spacing: AppSpacing.sm,
@@ -261,15 +260,8 @@ class _TopLine extends StatelessWidget {
   }
 }
 
-Color _avatarAccent(String language, Color fallback) => switch (language.toLowerCase()) {
-  'markdown' => AppColors.brandDark,
-  'typescript' => AppColors.langTypeScript,
-  'python' => AppColors.success,
-  '' || 'unknown' => AppColors.accentPurple,
-  _ => fallback,
-};
-
-Color _metricAccent(String language, Color fallback, Color unknown) => switch (language.toLowerCase()) {
+/* 语言强调色:头像底色与移动端语言圆点共用,保证同一仓库两处颜色一致。 */
+Color _languageAccent(String language, Color fallback, Color unknown) => switch (language.toLowerCase()) {
   'markdown' || 'typescript' => AppColors.langTypeScript,
   'python' => AppColors.langPython,
   '' || 'unknown' => unknown,

@@ -26,6 +26,5 @@ class Breakpoints {
   }
 
   static bool isCompact(BuildContext c) => of(c) == FormFactor.compact;
-  static bool isMedium(BuildContext c) => of(c) == FormFactor.medium;
   static bool isExpanded(BuildContext c) => of(c) == FormFactor.expanded;
 }

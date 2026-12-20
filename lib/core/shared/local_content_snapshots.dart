@@ -103,16 +103,8 @@ class SavedDeveloperSnapshot {
   }
 }
 
-Map<String, SavedRepoSnapshot> decodeRepoSnapshots(String? raw) {
-  return decodeRepoSnapshotsWithStatus(raw).values;
-}
-
 SnapshotDecodeResult<SavedRepoSnapshot> decodeRepoSnapshotsWithStatus(String? raw) {
   return _decodeSnapshots(raw, SavedRepoSnapshot.fromJson, (item) => item.fullName);
-}
-
-Map<String, SavedDeveloperSnapshot> decodeDeveloperSnapshots(String? raw) {
-  return decodeDeveloperSnapshotsWithStatus(raw).values;
 }
 
 SnapshotDecodeResult<SavedDeveloperSnapshot> decodeDeveloperSnapshotsWithStatus(String? raw) {

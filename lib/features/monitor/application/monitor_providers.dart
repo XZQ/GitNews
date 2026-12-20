@@ -12,6 +12,7 @@ import '../data/github_monitor_config.dart';
 import '../data/github_monitor_repository.dart';
 import '../data/monitor_observation_dao.dart';
 import '../domain/entities.dart';
+import '../domain/monitor_alert_format.dart';
 import '../domain/monitor_repository.dart';
 import '../domain/monitor_rule.dart';
 import 'monitor_alert_state_controller.dart';
@@ -142,8 +143,7 @@ MonitorDigest applyMonitorAlertEvents(MonitorDigest digest, Iterable<MonitorAler
         repoFullName: event.repoFullName,
         ruleId: event.ruleId,
         metric: event.ruleId,
-        value: _formatMonitorAlertValue(event),
-        time: githubMonitorRelativeTime(event.observedAt, now),
+        value: monitorAlertValueLabel(event.ruleId, event.value),
         severity: event.severity,
         observedAt: event.observedAt,
         readAt: event.readAt,
@@ -158,30 +158,14 @@ MonitorDigest applyMonitorAlertEvents(MonitorDigest digest, Iterable<MonitorAler
     alerts: alerts,
     stats: MonitorStats(
       monitoredCount: digest.monitoredRepos.length,
-      monitoredDelta: digest.stats.monitoredDelta,
       unreadAlertCount: visibleEvents.where((event) => !event.isRead).length,
-      unreadAlertDelta: 0,
       triggeredTodayCount: todayCount,
-      triggeredTodayDelta: 0,
       totalAlertCount: visibleEvents.length,
-      totalAlertDelta: 0,
     ),
   );
 }
 
-String _formatMonitorAlertValue(MonitorAlertEvent event) {
-  final value = event.value;
-  switch (event.ruleId) {
-    case MonitorRuleIds.starDailyRate:
-      return '${value.toStringAsFixed(1)}%';
-    case MonitorRuleIds.issueHeatRatio:
-      return '${value.toStringAsFixed(1)}x';
-    default:
-      final formatted = value == value.roundToDouble() ? value.toInt().toString() : value.toStringAsFixed(1);
-      return '+$formatted';
-  }
-}
-
+/* 判断两个时刻是否落在同一个本地日历日。 */
 bool _isSameLocalDay(DateTime left, DateTime right) {
   final localLeft = left.toLocal();
   final localRight = right.toLocal();
@@ -226,5 +210,5 @@ String _repoSearchText(RepoEntity repo) {
 }
 
 String _alertSearchText(AlertEntity alert) {
-  return [alert.repoFullName, alert.metric, alert.value, alert.time, alert.severity.name].join(' ').toLowerCase();
+  return [alert.repoFullName, alert.metric, alert.value, alert.severity.name].join(' ').toLowerCase();
 }

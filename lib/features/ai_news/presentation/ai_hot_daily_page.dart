@@ -36,7 +36,12 @@ class AiHotDailyPage extends ConsumerWidget {
       icon: Icons.auto_stories_rounded,
       fallbackPath: '/ai_news',
       actions: [
-        IconButton(tooltip: MaterialLocalizations.of(context).refreshIndicatorSemanticLabel, onPressed: () => ref.invalidate(aiHotDailyProvider(date)), icon: const Icon(Icons.refresh_rounded)),
+        // 手动刷新必须强制回源:仅 invalidate 会命中 30 分钟 TTL 内的缓存,看起来像刷新无效。
+        IconButton(
+          tooltip: MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
+          onPressed: () => ref.read(aiHotDailyRefreshTickProvider(date).notifier).state++,
+          icon: const Icon(Icons.refresh_rounded),
+        ),
       ],
       body: state.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -118,7 +123,7 @@ class _DateToolbar extends StatelessWidget {
             items: [for (final entry in options) DropdownMenuItem(value: entry.date, child: Text(entry.date))],
             onChanged: (value) {
               if (value != null && value != date) {
-                context.go('/ai_news/daily/$value');
+                context.goNamed('ai_hot_daily', pathParameters: {'date': value});
               }
             },
           ),
@@ -276,5 +281,5 @@ void _openWeb(BuildContext context, String url, String title) {
   if (url.trim().isEmpty) {
     return;
   }
-  context.go(Uri(path: '/ai_news/webview', queryParameters: {'url': url, 'title': title}).toString());
+  context.goNamed('ai_news_webview', queryParameters: {'url': url, 'title': title});
 }

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/preferences/preferences_write.dart';
 import '../di/providers.dart';
 
 /* 
@@ -33,8 +36,9 @@ class LinkOpenModeController extends Notifier<LinkOpenMode> {
     final prefs = ref.read(sharedPreferencesProvider);
     final migrated = prefs.getBool(_kMigratedKey) ?? false;
     if (!migrated) {
-      prefs.remove(_kKey);
-      prefs.setBool(_kMigratedKey, true);
+      // 旧键删除完成后才落迁移标记;删除失败时下次启动会重试,
+      // 避免旧的 inApp 值在失败后复活。
+      unawaited(prefs.remove(_kKey).then((_) => prefs.setBool(_kMigratedKey, true)).catchError((Object _) => false));
       return LinkOpenMode.external;
     }
     final raw = prefs.getString(_kKey);
@@ -50,7 +54,7 @@ class LinkOpenModeController extends Notifier<LinkOpenMode> {
     }
     state = mode;
     final prefs = ref.read(sharedPreferencesProvider);
-    await prefs.setString(_kKey, mode.name);
+    await writePreference(prefs.setString(_kKey, mode.name), op: 'link_open_mode');
   }
 }
 

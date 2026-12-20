@@ -52,10 +52,11 @@ shadow Dart SDK types such as `List`, `Future`, or `Record`.
   *  跨行续行用 2 空格缩进,保持视觉对齐。
   */
   ```
-  The `/*` is followed by a space and a newline, each continuation line begins
-  with `*` glued to the content (no separating space), and the block ends with
-  `*/` on its own line. Do not split a logical comment into multiple adjacent
-  `/* ... */` blocks.
+  The `/*` is followed by a newline (no trailing space after `/*`, which the
+  whitespace gate rejects), each continuation line begins with `*` glued to
+  the content (no separating space), and the block ends with `*/` on its own
+  line. Do not split a logical comment into multiple adjacent `/* ... */`
+  blocks.
 - Member variables (fields) must carry a `//` line comment that explains
   intent, units, ownership, or constraints. Use `//`, not `/* ... */`:
   ```

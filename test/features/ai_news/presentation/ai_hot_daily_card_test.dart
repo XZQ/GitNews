@@ -34,6 +34,7 @@ void main() {
         ),
         GoRoute(
           path: '/ai_news/daily/:date',
+          name: 'ai_hot_daily',
           builder: (_, state) => Scaffold(body: Text('日报详情 ${state.pathParameters['date']}')),
         ),
       ],
@@ -46,7 +47,7 @@ void main() {
           aiHotLatestDailyProvider.overrideWith((ref) async => DataResult(data: report, freshness: DataFreshness.live)),
           aiHotVersionProvider.overrideWith(
             (ref) async => const DataResult(
-              data: AiHotVersion(apiVersion: '1.4.0', skillVersion: '0.3.6', updatedAt: '2026-07-18', changelogUrl: 'https://aihot.virxact.com/changelog', recentChanges: []),
+              data: AiHotVersion(apiVersion: '1.4.0'),
               freshness: DataFreshness.live,
             ),
           ),

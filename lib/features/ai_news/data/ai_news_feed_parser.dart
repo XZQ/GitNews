@@ -193,7 +193,8 @@ String _sourceName(String author, String fallback) {
 String? _extractOriginalUrl(String description) {
   final text = _cleanText(description);
   final match = RegExp(r'(?:阅读原文|原文|Original)\s*[:：]?\s*(https?://[^\s]+)', caseSensitive: false).firstMatch(text);
-  return match?.group(1)?.replaceFirst(RegExp(r'[。，,;)]]+$'), '');
+  // 去掉紧贴 URL 的中文/英文收尾标点;字符类里的 ] 必须转义,否则类会提前闭合。
+  return match?.group(1)?.replaceFirst(RegExp(r'[。，,;)\]）]+$'), '');
 }
 
 // Atom 的 link 是元素属性:优先 rel=alternate,退回第一个带 href 的 link。
@@ -233,11 +234,21 @@ String _cleanText(String raw) {
   return s.replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
+/* 按码元上限 [max] 截断并补省略号;截断点不拆开 UTF-16 代理对。 */
 String _truncate(String s, int max) {
   if (s.length <= max) {
     return s;
   }
-  return '${s.substring(0, max)}…';
+  var end = max;
+  // 截断处前一个码元是高位代理时,它的低位代理正好落在截断点之后:
+  // 原地截断会留下半个字符(渲染成 U+FFFD),这里向前退一个码元。
+  if (end > 0) {
+    final unit = s.codeUnitAt(end - 1);
+    if (unit >= 0xd800 && unit <= 0xdbff) {
+      end--;
+    }
+  }
+  return '${s.substring(0, end)}…';
 }
 
 /*

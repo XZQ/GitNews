@@ -40,7 +40,8 @@ void main() {
     for (final item in [_item('match'), _item('different', category: AiNewsCategory.paper), _item('old', day: 1), _item('end', day: 7), _item('other', source: 'Other')]) {
       await dao.toggleReadLater(item, now: now);
     }
-    await container.read(aiNewsCacheDaoProvider).clear();
+    // 稍后读列表不依赖条目缓存:清空条目表后仍须完整渲染。
+    await db.executor.delete('ai_news_item');
     container.read(aiNewsReadLaterOnlyProvider.notifier).state = true;
     container.read(aiNewsCategoryFilterProvider.notifier).state = AiNewsCategory.aiModels;
     container.read(aiNewsSearchQueryProvider.notifier).state = '模型 model';
@@ -67,7 +68,7 @@ void main() {
         .upsertPage(
           category: null,
           cursor: null,
-          digest: AiNewsDigest(items: [item], count: 1, hasNext: false),
+          digest: AiNewsDigest(items: [item], hasNext: false),
           now: now,
         );
     container.read(aiNewsLibraryFilterProvider.notifier).state = const AiNewsLibraryFilter(read: AiNewsReadFilter.unread);

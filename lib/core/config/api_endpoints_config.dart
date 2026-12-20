@@ -68,7 +68,7 @@ class ApiEndpointsConfig {
   // GitHub 仓库搜索(发现页:按 stars 排序的流行仓库 / AI Agent Skills 仓库)。
   // 返回完整 query path,与 [githubBaseUrl] 拼接后直接 GET。
   static String githubSearchRepositoriesUrl({String q = 'stars:>1000', String sort = 'stars', String order = 'desc', int perPage = 20, int page = 1}) =>
-      '/search/repositories?q=${Uri.encodeQueryComponent(q)}'
+      '$githubSearchRepositoriesPath?q=${Uri.encodeQueryComponent(q)}'
       '&sort=$sort&order=$order&per_page=$perPage&page=$page';
 
   // GitHub Users 搜索接口:`GET /search/users`。
@@ -76,21 +76,19 @@ class ApiEndpointsConfig {
   static const String githubSearchUsersPath = '/search/users';
 
   // GitHub 用户/组织搜索(发现页:官方账号 / 知名开发者)。
-  static String githubSearchUsersUrl({required String q, int perPage = 20, int page = 1}) =>
-      '/search/users?q=${Uri.encodeQueryComponent(q)}'
-      '&per_page=$perPage&page=$page';
+  static String githubSearchUsersUrl({required String q, int perPage = 20, int page = 1}) => '$githubSearchUsersPath?q=${Uri.encodeQueryComponent(q)}&per_page=$perPage&page=$page';
 
   // GitHub 用户/组织公开资料:`GET /users/{login}`。
   static String githubPublicUserPath(String login) => '/users/$login';
 
   // GitHub 用户详情(Device Flow 登录后回填真实用户名/头像):`GET /user`。
-  static String githubUserPath = '/user';
+  static const String githubUserPath = '/user';
 
   // GitHub OAuth Device Flow:获取 device_code / user_code。
-  static String githubDeviceCodePath = '/login/device/code';
+  static const String githubDeviceCodePath = '/login/device/code';
 
   // GitHub OAuth Device Flow:轮询换取 access_token。
-  static String githubDeviceTokenPath = '/login/oauth/access_token';
+  static const String githubDeviceTokenPath = '/login/oauth/access_token';
 
   // GitHub OAuth Device Flow 的 client_id，由构建参数注入。
   static const String githubOAuthClientId = String.fromEnvironment('GITHUB_OAUTH_CLIENT_ID');
@@ -102,12 +100,4 @@ class ApiEndpointsConfig {
   static const String serverSyncPushPath = '/v1/sync/push';
   static const String serverSyncPullPath = '/v1/sync/pull';
   static String serverCollaborationMemberPath(String memberId) => '/v1/collaboration/members/${Uri.encodeComponent(memberId)}';
-
-  // 第三方 Agent Skills 排行榜数据源 baseUrl(raw.githubusercontent.com)。
-  // 注意:该端点未验证可用(jaychempan/Agent-Skills-Leaderboard 路径 2026-07 核查 404),
-  // 当前 discover 模块以 GitHub Search API(topic:agent-skills 等)为主数据源,
-  // 此处仅保留占位,待确认可靠数据源后再启用,避免误用死链。
-  static const String agentSkillsLeaderboardBaseUrl = 'https://raw.githubusercontent.com';
-
-  static String agentSkillsLeaderboardPath(String kind) => '/jaychempan/Agent-Skills-Leaderboard/main/data/$kind.json';
 }

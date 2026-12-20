@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -31,7 +33,7 @@ class AiNewsPageHeader extends ConsumerWidget {
       HeaderAction(
         icon: unreadReminders > 0 ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
         tooltip: l10n.tr('ai_news.reminders.unread').replaceAll('{count}', '$unreadReminders'),
-        onPressed: () => context.go('/ai_news/reminders'),
+        onPressed: () => context.goNamed('ai_news_reminders'),
       ),
       HeaderAction(
         icon: libraryFilter.isActive ? Icons.filter_alt_rounded : Icons.filter_alt_outlined,
@@ -43,7 +45,7 @@ class AiNewsPageHeader extends ConsumerWidget {
         tooltip: l10n.tr(readLaterOnly ? 'ai_news.read_later_show_all' : 'ai_news.read_later_filter'),
         onPressed: () => ref.read(aiNewsReadLaterOnlyProvider.notifier).state = !readLaterOnly,
       ),
-      HeaderAction(icon: Icons.refresh_rounded, tooltip: l10n.tr('common.refresh'), onPressed: () => ref.read(aiNewsRefreshControllerProvider).refresh()),
+      HeaderAction(icon: Icons.refresh_rounded, tooltip: l10n.tr('common.refresh'), onPressed: () => unawaited(ref.read(aiNewsRefreshControllerProvider).refresh())),
     ];
 
     return PageHeader(
@@ -95,7 +97,7 @@ class AiNewsCompactAppBar extends ConsumerWidget implements PreferredSizeWidget 
           icon: Icons.notifications_none_rounded,
           tooltip: l10n.tr('ai_news.reminders.unread').replaceAll('{count}', '$unreadReminders'),
           showBadge: unreadReminders > 0,
-          onPressed: () => context.go('/ai_news/reminders'),
+          onPressed: () => context.goNamed('ai_news_reminders'),
         ),
         _CompactHeaderAction(
           icon: libraryFilter.isActive ? Icons.filter_alt_rounded : Icons.filter_alt_outlined,

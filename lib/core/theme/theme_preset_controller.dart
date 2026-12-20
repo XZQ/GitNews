@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/preferences/preferences_write.dart';
 import '../di/providers.dart';
-
 import 'app_theme_preset.dart';
 
 /* 
@@ -28,7 +28,7 @@ class ThemePresetController extends Notifier<AppThemePreset> {
     }
     state = preset;
     final prefs = ref.read(sharedPreferencesProvider);
-    await prefs.setString(_kKey, preset.id);
+    await writePreference(prefs.setString(_kKey, preset.id), op: 'theme_preset');
   }
 }
 

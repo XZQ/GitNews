@@ -9,8 +9,42 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 
-class DeviceFlowContent extends ConsumerWidget {
+/*
+*登录页的设备流区块。设备码只对当前页面有意义:离开页面即取消进行中的
+*登录,否则轮询会在后台按间隔持续请求 GitHub 直到过期。
+*/
+class DeviceFlowContent extends ConsumerStatefulWidget {
   const DeviceFlowContent({required this.state, super.key});
+
+  final DeviceFlowState state;
+
+  @override
+  ConsumerState<DeviceFlowContent> createState() => _DeviceFlowContentState();
+}
+
+class _DeviceFlowContentState extends ConsumerState<DeviceFlowContent> {
+  // dispose 阶段不能再读 ref,提前持有控制器。
+  late final GithubDeviceFlowController _flow;
+
+  @override
+  void initState() {
+    super.initState();
+    _flow = ref.read(githubDeviceFlowProvider.notifier);
+  }
+
+  // 已有结果(成功 / 失败 / 过期)时保留状态,只打断仍在等待授权的流程。
+  @override
+  void dispose() {
+    _flow.cancelIfWaiting();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _DeviceFlowBody(state: widget.state);
+}
+
+class _DeviceFlowBody extends ConsumerWidget {
+  const _DeviceFlowBody({required this.state});
 
   final DeviceFlowState state;
 

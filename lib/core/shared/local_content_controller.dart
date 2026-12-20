@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/preferences/preferences_write.dart';
 import '../di/providers.dart';
 import '../domain/contributor_entity.dart';
 import '../domain/repo_entity.dart';
@@ -21,7 +22,6 @@ class LocalContentState {
   const LocalContentState({
     required this.bookmarkedRepos,
     required this.monitoredRepos,
-    required this.monitoredSkills,
     required this.followedDevelopers,
     required this.monitorRules,
     required this.repoSnapshots,
@@ -32,7 +32,6 @@ class LocalContentState {
 
   final Set<String> bookmarkedRepos;
   final Set<String> monitoredRepos;
-  final Set<String> monitoredSkills;
   final Set<String> followedDevelopers;
   final List<bool> monitorRules;
   final Map<String, SavedRepoSnapshot> repoSnapshots;
@@ -45,8 +44,6 @@ class LocalContentState {
   bool isBookmarked(String fullName) => bookmarkedRepos.contains(fullName);
 
   bool isMonitored(String fullName) => monitoredRepos.contains(fullName);
-
-  bool isMonitoredSkill(String fullName) => monitoredSkills.contains(fullName);
 
   bool isFollowingDeveloper(String login) => followedDevelopers.contains(login);
 
@@ -68,7 +65,6 @@ class LocalContentState {
   LocalContentState copyWith({
     Set<String>? bookmarkedRepos,
     Set<String>? monitoredRepos,
-    Set<String>? monitoredSkills,
     Set<String>? followedDevelopers,
     List<bool>? monitorRules,
     Map<String, SavedRepoSnapshot>? repoSnapshots,
@@ -80,7 +76,6 @@ class LocalContentState {
     return LocalContentState(
       bookmarkedRepos: bookmarkedRepos ?? this.bookmarkedRepos,
       monitoredRepos: monitoredRepos ?? this.monitoredRepos,
-      monitoredSkills: monitoredSkills ?? this.monitoredSkills,
       followedDevelopers: followedDevelopers ?? this.followedDevelopers,
       monitorRules: monitorRules ?? this.monitorRules,
       repoSnapshots: repoSnapshots ?? this.repoSnapshots,
@@ -99,7 +94,6 @@ class LocalContentController extends Notifier<LocalContentState> {
 
   static const _bookmarksKey = 'local_content_bookmarked_repos';
   static const _monitorsKey = 'local_content_monitored_repos';
-  static const _skillsKey = 'local_content_monitored_skills';
   static const _developersKey = 'local_content_followed_developers';
   static const _rulesKey = 'local_content_monitor_rules';
   static const _userNameKey = 'local_content_cached_user_name';
@@ -123,7 +117,6 @@ class LocalContentController extends Notifier<LocalContentState> {
     return LocalContentState(
       bookmarkedRepos: bookmarks,
       monitoredRepos: monitors,
-      monitoredSkills: _readSet(prefs.getStringList(_skillsKey), const []),
       followedDevelopers: developers,
       monitorRules: _readRules(prefs.getStringList(_rulesKey)),
       repoSnapshots: hydrateRepoSnapshots({...bookmarks, ...monitors}, repoDecoded.values),
@@ -181,27 +174,6 @@ class LocalContentController extends Notifier<LocalContentState> {
     await _persistRepoSnapshots(snapshots);
   }
 
-  Future<void> addMonitorSkill(String fullName) async {
-    final next = {...state.monitoredSkills, fullName};
-    state = state.copyWith(monitoredSkills: next);
-    await _persistSet(_skillsKey, next);
-  }
-
-  Future<void> removeMonitorSkill(String fullName) async {
-    final next = {...state.monitoredSkills}..remove(fullName);
-    state = state.copyWith(monitoredSkills: next);
-    await _persistSet(_skillsKey, next);
-  }
-
-  Future<void> toggleMonitorSkill(String fullName) async {
-    final next = {...state.monitoredSkills};
-    if (!next.add(fullName)) {
-      next.remove(fullName);
-    }
-    state = state.copyWith(monitoredSkills: next);
-    await _persistSet(_skillsKey, next);
-  }
-
   Future<void> toggleDeveloper(ContributorEntity developer) async {
     final login = developer.login;
     final next = {...state.followedDevelopers};
@@ -230,10 +202,10 @@ class LocalContentController extends Notifier<LocalContentState> {
     state = state.copyWith(cachedUserName: name, cachedAvatarUrl: avatarUrl);
     final prefs = ref.read(sharedPreferencesProvider);
     if (name != null) {
-      await prefs.setString(_userNameKey, name);
+      await writePreference(prefs.setString(_userNameKey, name), op: 'local_content');
     }
     if (avatarUrl != null) {
-      await prefs.setString(_userAvatarKey, avatarUrl);
+      await writePreference(prefs.setString(_userAvatarKey, avatarUrl), op: 'local_content');
     }
   }
 

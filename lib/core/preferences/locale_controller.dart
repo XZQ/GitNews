@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/preferences/preferences_write.dart';
 import '../di/providers.dart';
 
 /*
@@ -71,7 +72,7 @@ class LocaleController extends Notifier<Locale> {
   Future<void> setLocale(Locale locale) async {
     state = locale;
     final prefs = ref.read(sharedPreferencesProvider);
-    await prefs.setString(_prefsKey, '${locale.languageCode}_${locale.countryCode ?? ''}');
+    await writePreference(prefs.setString(_prefsKey, '${locale.languageCode}_${locale.countryCode ?? ''}'), op: 'locale');
   }
 }
 

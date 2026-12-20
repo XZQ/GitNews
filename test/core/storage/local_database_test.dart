@@ -4,12 +4,11 @@ import 'package:github_news/core/storage/local_database.dart';
 /* 
 *LocalDatabase 商业级稳定性测试:
 *- schema 完整性:启动后所有业务表必须存在(防止迁移漏建表导致运行时崩溃);
-*- clearAll 保留 schema 但清空数据;
-*- enforceCap 为兼容旧调用保留 no-op(项目不再自动限制容量)。
+*- clearAll 保留 schema 但清空数据。
 *
 *注:真正的「旧版本 DB 文件 → 当前版本」迁移往返需要注入历史 schema,
 *迁移链以幂等 DDL 为主，并在 v6 为历史资讯回填 FTS 索引；此处锁定
-*schema 完整性与容量守卫行为。
+*schema 完整性与清理边界行为。
 */
 void main() {
   group('LocalDatabase schema', () {
@@ -44,15 +43,6 @@ void main() {
       expect(rows, isEmpty);
       final meta = await db.executor.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name='cache_meta'");
       expect(meta, isNotEmpty, reason: 'schema 应保留,清理后可立即重写');
-    });
-
-    test('enforceCap keeps data because automatic capacity limit is disabled', () async {
-      final db = await LocalDatabase.openInMemory();
-      addTearDown(db.close);
-      await db.executor.insert('cache_meta', {'cache_key': 'k1', 'last_fetched_at': 1});
-      await db.enforceCap();
-      final rows = await db.executor.query('cache_meta');
-      expect(rows.length, 1, reason: '项目不再设置自动容量上限');
     });
 
     test('cache clear excludes durable user alert events', () async {

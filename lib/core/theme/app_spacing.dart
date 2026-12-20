@@ -19,10 +19,5 @@ class AppSpacing {
   static const double xs2 = 6; // 介于 xs 与 sm 之间
   static const double sm2 = 10; // 介于 sm 与 md 之间
   static const double md2 = 14; // 介于 md 与 lg 之间
-  static const double lg2 = 20; // 介于 lg 与 xl 之间
   static const double xl2 = 28; // 介于 xl 与 xxl 之间
-
-  // 列表项
-  static const double listItemMinHeight = 72;
-  static const double listItemGap = 8;
 }

@@ -144,11 +144,7 @@ Widget _app(WidgetTester tester, {Future<List<AiNewsItem>>? news, List<RepoEntit
         ),
       ),
       visibleMonitorDigestProvider.overrideWith(
-        (ref) async => const MonitorDigest(
-          monitoredRepos: [],
-          alerts: [],
-          stats: MonitorStats(monitoredCount: 0, monitoredDelta: 0, unreadAlertCount: 0, unreadAlertDelta: 0, triggeredTodayCount: 0, triggeredTodayDelta: 0, totalAlertCount: 0, totalAlertDelta: 0),
-        ),
+        (ref) async => const MonitorDigest(monitoredRepos: [], alerts: [], stats: MonitorStats(monitoredCount: 0, unreadAlertCount: 0, triggeredTodayCount: 0, totalAlertCount: 0)),
       ),
       projectDigestProvider.overrideWith((ref) async => const ProjectDigest(repos: [], contributors: [], primaryTrend: [], secondaryTrend: [], activities: [])),
     ],

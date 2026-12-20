@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../config/app_info_config.dart';
 import '../errors/app_exception.dart';
 
 /* 
@@ -11,8 +12,27 @@ class GitHubApiSupport {
   const GitHubApiSupport._();
 
   static const String apiVersion = '2022-11-28';
-  static const String userAgent = 'GitHubNews/0.1 (Flutter)';
+
+  // 与 AI HOT 请求共用的应用 User-Agent。
+  static const String userAgent = AppInfoConfig.userAgent;
   static const String githubAccept = 'application/vnd.github+json';
+
+  /* 把查询参数排成与书写顺序无关的规范串,作为缓存 key 的一部分;GitHub 与 AI HOT 两套资源缓存共用。 */
+  static String canonicalQuery(Map<String, Object?> parameters) {
+    final keys = parameters.keys.toList()..sort();
+    final pairs = <String>[];
+    for (final key in keys) {
+      final value = parameters[key];
+      if (value is Iterable<Object?>) {
+        for (final item in value) {
+          pairs.add('${Uri.encodeQueryComponent(key)}=${Uri.encodeQueryComponent('$item')}');
+        }
+      } else {
+        pairs.add('${Uri.encodeQueryComponent(key)}=${Uri.encodeQueryComponent('$value')}');
+      }
+    }
+    return '?${pairs.join('&')}';
+  }
 
   static Map<String, Object?> headers({String? token, String? etag}) {
     final trimmed = token?.trim();

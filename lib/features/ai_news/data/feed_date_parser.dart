@@ -1,13 +1,8 @@
 /*
 *feed 日期解析(纯函数,便于单测)。
 *
-*统一支持 Atom 的 ISO-8601 与 RSS 的 RFC-822 两种格式,返回值一律转为
-*  UTC;解析失败返回 null,由调用方决定兜底时刻。
-*/
-
-/*
-*解析 feed 日期:先试 ISO-8601(Atom),再试 RFC-822(RSS)。
-*返回 UTC;解析失败返回 null 由调用方兜底。
+*解析 feed 日期:先试 Atom 的 ISO-8601,再试 RSS 的 RFC-822。
+*返回值一律转为 UTC;解析失败返回 null,由调用方决定兜底时刻。
 */
 DateTime? parseFeedDate(String raw) {
   final s = raw.trim();

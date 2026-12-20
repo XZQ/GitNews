@@ -11,12 +11,12 @@ import 'package:github_news/features/trending/domain/trending_repository.dart';
 class _FakeRemoteTrendingDataSource implements TrendingDataSource {
   _FakeRemoteTrendingDataSource(this.snapshot);
 
-  TrendingDataSnapshot snapshot;
+  TrendingDigest snapshot;
   Object? error;
   int calls = 0;
 
   @override
-  Future<TrendingDataSnapshot> fetchTrending(TrendingQuery query, {bool force = false}) async {
+  Future<TrendingDigest> fetchTrending(TrendingQuery query, {bool force = false}) async {
     calls++;
     final e = error;
     if (e != null) {
@@ -283,19 +283,19 @@ void main() {
 class _SlowRemoteTrendingDataSource implements TrendingDataSource {
   _SlowRemoteTrendingDataSource(this.snapshot);
 
-  final TrendingDataSnapshot snapshot;
+  final TrendingDigest snapshot;
   int calls = 0;
 
   @override
-  Future<TrendingDataSnapshot> fetchTrending(TrendingQuery query, {bool force = false}) async {
+  Future<TrendingDigest> fetchTrending(TrendingQuery query, {bool force = false}) async {
     calls++;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     return snapshot;
   }
 }
 
-TrendingDataSnapshot _snapshot(String fullName) {
-  return TrendingDataSnapshot(
+TrendingDigest _snapshot(String fullName) {
+  return TrendingDigest(
     trendingRepos: [
       RepoEntity(
         fullName: fullName,

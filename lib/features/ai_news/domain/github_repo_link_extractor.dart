@@ -33,7 +33,9 @@ const Set<String> _kReservedOwners = {
   'trending',
 };
 
-final RegExp _kRepoPattern = RegExp(r'github\.com/([A-Za-z0-9][A-Za-z0-9-]*)/([A-Za-z0-9._-]+)', caseSensitive: false);
+// 主机名左侧要求边界:gist.github.com、docs.github.com 这类子域与
+// notgithub.com 这类仿冒域名不是仓库页面,不得被当成 owner/repo。
+final RegExp _kRepoPattern = RegExp(r'(?<![A-Za-z0-9.-])(?:www\.)?github\.com/([A-Za-z0-9][A-Za-z0-9-]*)/([A-Za-z0-9._-]+)', caseSensitive: false);
 
 /*
 *抽取去重后的仓库全名列表(保持出现顺序,默认最多 [limit] 个)。

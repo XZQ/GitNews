@@ -11,11 +11,7 @@ import 'package:mocktail/mocktail.dart';
 
 class _Repository extends Mock implements MonitorRepository {}
 
-const _digest = MonitorDigest(
-  monitoredRepos: [],
-  alerts: [],
-  stats: MonitorStats(monitoredCount: 0, monitoredDelta: 0, unreadAlertCount: 0, unreadAlertDelta: 0, triggeredTodayCount: 0, triggeredTodayDelta: 0, totalAlertCount: 0, totalAlertDelta: 0),
-);
+const _digest = MonitorDigest(monitoredRepos: [], alerts: [], stats: MonitorStats(monitoredCount: 0, unreadAlertCount: 0, triggeredTodayCount: 0, totalAlertCount: 0));
 
 void main() {
   test('refresh publishes the forced result and merges repeated clicks without another read', () async {

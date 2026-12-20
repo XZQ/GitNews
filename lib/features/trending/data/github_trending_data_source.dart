@@ -28,7 +28,7 @@ class GithubTrendingDataSource implements TrendingDataSource {
   static const int _perPage = 20;
 
   @override
-  Future<TrendingDataSnapshot> fetchTrending(TrendingQuery query, {bool force = false}) async {
+  Future<TrendingDigest> fetchTrending(TrendingQuery query, {bool force = false}) async {
     try {
       final response = await _dio.get<Map<String, Object?>>(
         ApiEndpointsConfig.githubSearchRepositoriesPath,
@@ -40,7 +40,7 @@ class GithubTrendingDataSource implements TrendingDataSource {
         throw const AppException(kind: AppExceptionKind.parse);
       }
       final repos = await _withObservedHistory(_parseRepos(data, query), query);
-      return TrendingDataSnapshot(
+      return TrendingDigest(
         trendingRepos: repos.take(12).toList(growable: false),
         recentRepos: repos.skip(12).take(8).toList(growable: false),
         languages: _buildLanguages(repos),

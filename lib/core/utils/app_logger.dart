@@ -18,12 +18,4 @@ class AppLogger {
     final parts = [tag, for (final e in meta.entries) '${e.key}=${e.value}'];
     debugPrint('[warn] ${parts.join(" ")}');
   }
-
-  static void error(String tag, {Object? kind, Map<String, Object?> meta = const {}}) {
-    if (kReleaseMode) {
-      return;
-    }
-    final parts = [tag, if (kind != null) 'kind=$kind'];
-    debugPrint('[error] ${parts.join(" ")}');
-  }
 }

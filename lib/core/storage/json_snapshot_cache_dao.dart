@@ -1,9 +1,13 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../errors/app_exception.dart';
 import 'cache_meta_dao.dart';
+
+// 单条 IN 语句最多绑定的键数,低于旧版 SQLite 999 的变量上限。
+const int maxKeysPerStatement = 500;
 
 /* 
 *通用 JSON 快照缓存 DAO。
@@ -85,14 +89,19 @@ class JsonSnapshotCacheDao {
   /*
   *启动清理联动:meta 行被 prune 后,同步删除两张快照表里的 payload,
   *避免孤儿快照只增不减。表名来自 core 统一 schema。
+  *键列表分批删除:旧版 SQLite 的绑定变量上限是 999,超长 IN 列表会报
+  *「too many SQL variables」并让清理静默停摆。
   */
   static Future<void> pruneSnapshotPayloads(DatabaseExecutor db, List<String> keys) async {
     if (keys.isEmpty) {
       return;
     }
-    final placeholders = List.filled(keys.length, '?').join(',');
-    await db.delete(_table, where: 'cache_key IN ($placeholders)', whereArgs: keys);
-    await db.delete('trending_snapshot_cache', where: 'cache_key IN ($placeholders)', whereArgs: keys);
+    for (var start = 0; start < keys.length; start += maxKeysPerStatement) {
+      final batch = keys.sublist(start, math.min(start + maxKeysPerStatement, keys.length));
+      final placeholders = List.filled(batch.length, '?').join(',');
+      await db.delete(_table, where: 'cache_key IN ($placeholders)', whereArgs: batch);
+      await db.delete('trending_snapshot_cache', where: 'cache_key IN ($placeholders)', whereArgs: batch);
+    }
   }
 
   /* 
@@ -122,6 +131,27 @@ class JsonSnapshotCacheDao {
       });
     } catch (e, st) {
       throw AppException(kind: AppExceptionKind.cache, cause: e, stack: st, meta: {'op': 'jsonSnapshot.upsertWithEtag', 'key': key});
+    }
+  }
+
+  /*
+  *304 命中时只推进验证时间与校验器。payload 没有变化,重写一遍只会
+  *把整份快照重新序列化并落盘;留空的不写,沿用既有值。
+  */
+  Future<void> touch({required String key, required DateTime now, String? etag, HttpCacheValidators? validators}) async {
+    try {
+      await _atomic((txn) async {
+        final meta = CacheMetaDao(txn);
+        await meta.upsert(key, now);
+        if (etag != null) {
+          await meta.writeEtag(key, etag);
+        }
+        if (validators != null) {
+          await meta.writeValidators(key, validators);
+        }
+      });
+    } catch (e, st) {
+      throw AppException(kind: AppExceptionKind.cache, cause: e, stack: st, meta: {'op': 'jsonSnapshot.touch', 'key': key});
     }
   }
 

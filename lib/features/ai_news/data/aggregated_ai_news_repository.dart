@@ -11,7 +11,6 @@ import 'ai_news_rss_client.dart';
 *策略:
 *- head 页(cursor 为空):并行拉主源与全部适用 RSS 源,去重合并
 *- 游标翻页:RSS 无分页概念,直接透传主源
-*- 关键词搜索:只有主源支持服务端搜索,同样透传
 *- 失败隔离:单个 RSS 源失败静默丢弃;主源失败但存在 RSS 结果时
 *  模块仍按 RSS 的真实新鲜度返回数据;全军覆没才抛错
 */
@@ -26,11 +25,10 @@ class AggregatedAiNewsRepository implements AiNewsRepository {
   final Future<void> Function(String sourceId, DateTime at, Object error)? onSourceFailure;
 
   @override
-  Future<DataResult<AiNewsDigest>> fetchItems({AiNewsCategory? category, DateTime? since, String? query, String? cursor, bool selectedOnly = true, bool force = false}) async {
+  Future<DataResult<AiNewsDigest>> fetchItems({AiNewsCategory? category, String? cursor, bool force = false}) async {
     final isHead = cursor == null || cursor.isEmpty;
-    final hasQuery = query != null && query.trim().isNotEmpty;
-    if (!isHead || hasQuery) {
-      return _primary.fetchItems(category: category, since: since, query: query, cursor: cursor, selectedOnly: selectedOnly, force: force);
+    if (!isHead) {
+      return _primary.fetchItems(category: category, cursor: cursor, force: force);
     }
 
     final now = clock();
@@ -40,7 +38,7 @@ class AggregatedAiNewsRepository implements AiNewsRepository {
         if (category == null || s.categoryCode == category.code) s,
     ];
 
-    final primaryFuture = _guard(() => _primary.fetchItems(category: category, since: since, selectedOnly: selectedOnly, force: force));
+    final primaryFuture = _guard(() => _primary.fetchItems(category: category, force: force));
     final rssFutures = [for (final source in applicable) _fetchSource(source, now, force: force)];
 
     final primaryOutcome = await primaryFuture;
@@ -67,7 +65,6 @@ class AggregatedAiNewsRepository implements AiNewsRepository {
     return DataResult(
       data: AiNewsDigest(
         items: merged,
-        count: merged.length,
         // 分页能力完全由主源提供;主源失败时本页即为全部。
         hasNext: primaryDigest?.hasNext ?? false,
         nextCursor: primaryDigest?.nextCursor,

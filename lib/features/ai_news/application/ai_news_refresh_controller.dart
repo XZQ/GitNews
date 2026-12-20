@@ -5,7 +5,9 @@ import 'ai_news_providers.dart';
 
 final aiNewsRefreshControllerProvider = Provider<AiNewsRefreshController>(AiNewsRefreshController.new);
 
-/// Shared by desktop refresh and mobile pull-to-refresh.
+/*
+*桌面刷新与移动端下拉刷新共用的刷新控制器。
+*/
 class AiNewsRefreshController {
   const AiNewsRefreshController(this._ref);
   final Ref _ref;

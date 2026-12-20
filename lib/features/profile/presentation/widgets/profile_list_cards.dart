@@ -22,7 +22,6 @@ class ProfileOverviewListCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final content = ref.watch(localContentControllerProvider);
-    final monitorTopics = content.monitoredRepos.length + content.monitoredSkills.length;
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       child: Column(
@@ -43,7 +42,7 @@ class ProfileOverviewListCard extends ConsumerWidget {
             route: '/profile/developers',
           ),
           const Divider(height: 1),
-          _OverviewEntry(icon: Icons.adjust_rounded, iconColor: AppColors.info, label: l10n.tr('profile.section.monitor_topics'), count: '$monitorTopics', route: '/profile/monitor'),
+          _OverviewEntry(icon: Icons.adjust_rounded, iconColor: AppColors.info, label: l10n.tr('profile.section.monitor_topics'), count: '${content.monitoredRepos.length}', route: '/profile/monitor'),
           const Divider(height: 1),
           _OverviewEntry(icon: Icons.bolt_rounded, iconColor: AppColors.warning, label: l10n.tr('profile.section.monitor_rules'), count: '${content.enabledRuleCount}', route: '/profile/rules'),
         ],

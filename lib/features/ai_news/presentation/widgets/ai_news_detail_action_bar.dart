@@ -9,6 +9,7 @@ import '../../application/ai_news_feedback_providers.dart';
 import '../../application/ai_news_library_providers.dart';
 import '../../domain/ai_news_feedback.dart';
 import '../../domain/ai_news_item.dart';
+import 'ai_news_detail_tokens.dart';
 
 /*
 *资讯详情底部固定操作栏。
@@ -43,7 +44,7 @@ class AiNewsDetailActionBar extends ConsumerWidget {
         alignment: Alignment.topCenter,
         heightFactor: 1,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
+          constraints: const BoxConstraints(maxWidth: aiNewsDetailMaxWidth),
           child: Row(
             children: [
               Expanded(
@@ -96,7 +97,16 @@ class AiNewsDetailActionBar extends ConsumerWidget {
 
   /* 切换稍后读收藏状态。 */
   Future<void> _toggleReadLater(BuildContext context, WidgetRef ref) async {
-    final added = await ref.read(aiNewsLibraryControllerProvider).toggleReadLater(item);
+    final bool added;
+    try {
+      added = await ref.read(aiNewsLibraryControllerProvider).toggleReadLater(item);
+    } catch (_) {
+      // 本地写入失败时收藏状态并未改变,必须告知用户,而不是静默无响应。
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).tr('ai_news.detail.read_later_failed'))));
+      }
+      return;
+    }
     if (!context.mounted) {
       return;
     }

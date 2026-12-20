@@ -149,7 +149,7 @@ class MonitorAlertRow extends ConsumerWidget {
                   alert.value,
                   style: AppTypography.labelMedium.copyWith(color: color, fontWeight: FontWeight.w600),
                 ),
-                Text(alert.time, style: AppTypography.labelSmall.copyWith(color: colors.onSurfaceVariant)),
+                Text(monitorAlertTimeLabel(context, alert), style: AppTypography.labelSmall.copyWith(color: colors.onSurfaceVariant)),
               ],
             ),
             const SizedBox(width: AppSpacing.xs),

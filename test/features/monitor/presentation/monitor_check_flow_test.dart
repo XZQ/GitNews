@@ -8,6 +8,7 @@ import 'package:github_news/core/domain/repo_check_status.dart';
 import 'package:github_news/core/domain/repo_entity.dart';
 import 'package:github_news/core/i18n/app_localizations.dart';
 import 'package:github_news/core/theme/app_theme.dart';
+import 'package:github_news/core/theme/app_theme_preset.dart';
 import 'package:github_news/features/monitor/application/monitor_providers.dart';
 import 'package:github_news/features/monitor/domain/entities.dart';
 import 'package:github_news/features/monitor/domain/monitor_repository.dart';
@@ -30,7 +31,7 @@ final _digest = MonitorDigest(
   ],
   checks: {'organization/long-monitored-repository': RepoCheckStatus(attemptedAt: DateTime.utc(2026, 9, 12), failure: RepoCheckFailure.network)},
   alerts: const [],
-  stats: const MonitorStats(monitoredCount: 1, monitoredDelta: 0, unreadAlertCount: 0, unreadAlertDelta: 0, triggeredTodayCount: 0, triggeredTodayDelta: 0, totalAlertCount: 0, totalAlertDelta: 0),
+  stats: const MonitorStats(monitoredCount: 1, unreadAlertCount: 0, triggeredTodayCount: 0, totalAlertCount: 0),
 );
 
 void main() {
@@ -82,7 +83,7 @@ Future<void> _pump(WidgetTester tester, {required Size size, Brightness brightne
         locale: const Locale('zh', 'CN'),
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: const [AppLocalizations.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
-        theme: brightness == Brightness.light ? AppTheme.light(AppTheme.defaultSeed) : AppTheme.dark(AppTheme.defaultSeed),
+        theme: brightness == Brightness.light ? AppTheme.light(AppThemePreset.slate.seed) : AppTheme.dark(AppThemePreset.slate.seed),
         home: const MonitorPage(),
       ),
     ),

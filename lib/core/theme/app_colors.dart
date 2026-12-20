@@ -9,7 +9,6 @@ class AppColors {
   // 品牌主色
   static const Color brand = Color(0xFF0D9488);
   static const Color brandDark = Color(0xFF0F766E);
-  static const Color brandLight = Color(0xFFCCFBF1);
   static const Color brandInk = Color(0xFF101828);
   static const Color brandCyan = Color(0xFF22D3EE);
   static const Color brandCyanLight = Color(0xFF67E8F9);
@@ -30,15 +29,11 @@ class AppColors {
   static const Color accentPurple = Color(0xFFA78BFA);
 
   // 语言(图表分布)
-  static const Color langRust = Color(0xFFDEA584);
-  static const Color langGo = Color(0xFF00ADD8);
   static const Color langPython = Color(0xFF3572A5);
   static const Color langTypeScript = Color(0xFF3178C6);
-  static const Color langJava = Color(0xFFB07219);
-  static const Color langSwift = Color(0xFFFA7343);
-  static const Color langKotlin = Color(0xFFA97BFF);
 
-  // 语言 ARGB int 值(供 fixture / JSON 序列化使用,与上方 Color 一一对应)
+  // 语言 ARGB int 值(供 fixture / JSON 序列化使用)。Python / TypeScript 与上方
+  // Color token 同值,其余语言只有 int 值,不经 Color token 使用。
   static const int langRustValue = 0xFFDEA584;
   static const int langGoValue = 0xFF00ADD8;
   static const int langPythonValue = 0xFF3572A5;

@@ -21,16 +21,6 @@ class TrendingRepositoryImpl implements TrendingRepository {
             data: await dataSource.fetchTrending(query, force: force),
             freshness: fallbackFreshness,
           );
-    return result.map(
-      (snapshot) => TrendingDigest(
-        trendingRepos: snapshot.trendingRepos,
-        recentRepos: snapshot.recentRepos,
-        languages: snapshot.languages,
-        primaryTrend: snapshot.primaryTrend,
-        secondaryTrend: snapshot.secondaryTrend,
-        tertiaryTrend: snapshot.tertiaryTrend,
-        topics: snapshot.topics,
-      ),
-    );
+    return result;
   }
 }

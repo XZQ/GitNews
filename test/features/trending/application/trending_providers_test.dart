@@ -22,8 +22,8 @@ class _FakeTrendingDataSource implements TrendingDataSource {
   const _FakeTrendingDataSource();
 
   @override
-  Future<TrendingDataSnapshot> fetchTrending(TrendingQuery query, {bool force = false}) async {
-    return const TrendingDataSnapshot(trendingRepos: [], recentRepos: [], languages: [], primaryTrend: [], secondaryTrend: [], tertiaryTrend: []);
+  Future<TrendingDigest> fetchTrending(TrendingQuery query, {bool force = false}) async {
+    return const TrendingDigest(trendingRepos: [], recentRepos: [], languages: [], primaryTrend: [], secondaryTrend: [], tertiaryTrend: []);
   }
 }
 

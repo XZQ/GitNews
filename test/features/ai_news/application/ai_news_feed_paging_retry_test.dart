@@ -32,11 +32,11 @@ class _PagedRepository implements AiNewsRepository {
 
   @override
   /* 首屏给出十条，后续页可以失败、等待或结束。 */
-  Future<DataResult<AiNewsDigest>> fetchItems({AiNewsCategory? category, DateTime? since, String? query, String? cursor, bool selectedOnly = true, bool force = false}) async {
+  Future<DataResult<AiNewsDigest>> fetchItems({AiNewsCategory? category, String? cursor, bool force = false}) async {
     cursors.add(cursor);
     if (category == AiNewsCategory.paper) {
       return const DataResult(
-        data: AiNewsDigest(items: [], count: 0, hasNext: false),
+        data: AiNewsDigest(items: [], hasNext: false),
         freshness: DataFreshness.live,
       );
     }
@@ -45,7 +45,7 @@ class _PagedRepository implements AiNewsRepository {
         throw StateError('simulated head failure');
       }
       return DataResult(
-        data: AiNewsDigest(items: [for (var index = 0; index < 10; index++) _item(index)], count: 10, hasNext: true, nextCursor: 'next'),
+        data: AiNewsDigest(items: [for (var index = 0; index < 10; index++) _item(index)], hasNext: true, nextCursor: 'next'),
         freshness: DataFreshness.live,
       );
     }
@@ -57,7 +57,7 @@ class _PagedRepository implements AiNewsRepository {
       throw StateError('simulated next-page failure');
     }
     return DataResult(
-      data: AiNewsDigest(items: repeatCursor ? [] : [_item(10)], count: repeatCursor ? 0 : 1, hasNext: repeatCursor, nextCursor: repeatCursor ? cursor : null),
+      data: AiNewsDigest(items: repeatCursor ? [] : [_item(10)], hasNext: repeatCursor, nextCursor: repeatCursor ? cursor : null),
       freshness: DataFreshness.live,
     );
   }
@@ -191,7 +191,7 @@ void main() {
     expect(await container.read(aiNewsItemsNotifierProvider.future), isEmpty);
     repository.pending!.complete(
       DataResult(
-        data: AiNewsDigest(items: [_item(10)], count: 1, hasNext: true, nextCursor: 'later'),
+        data: AiNewsDigest(items: [_item(10)], hasNext: true, nextCursor: 'later'),
         freshness: DataFreshness.live,
       ),
     );

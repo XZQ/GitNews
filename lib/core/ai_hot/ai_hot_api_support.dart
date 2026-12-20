@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../config/app_info_config.dart';
 import '../errors/app_exception.dart';
 import '../storage/cache_meta_dao.dart';
 
@@ -10,8 +11,8 @@ import '../storage/cache_meta_dao.dart';
 class AiHotApiSupport {
   const AiHotApiSupport._();
 
-  // AI HOT 要求的可识别非浏览器 User-Agent。
-  static const String userAgent = 'GitNews/1.6 (+https://github.com/XZQ/GitNews)';
+  // AI HOT 要求的可识别非浏览器 User-Agent,与 GitHub 请求共用。
+  static const String userAgent = AppInfoConfig.userAgent;
 
   // REST JSON 响应类型。
   static const String jsonAccept = 'application/json';

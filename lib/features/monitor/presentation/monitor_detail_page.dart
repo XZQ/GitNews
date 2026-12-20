@@ -7,6 +7,7 @@ import '../../../core/i18n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../shared/utils/format_compact_count.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/data_provenance_badge.dart';
 import '../../../shared/widgets/empty_view.dart';
@@ -232,7 +233,7 @@ class _AlertHistoryCard extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.history_rounded, color: Theme.of(context).colorScheme.primary),
                 title: Text(alerts[index].repoFullName, style: AppTypography.titleSmall),
-                subtitle: Text('${monitorAlertMetricLabel(context, alerts[index])} · ${alerts[index].time}'),
+                subtitle: Text('${monitorAlertMetricLabel(context, alerts[index])} · ${monitorAlertTimeLabel(context, alerts[index])}'),
                 trailing: Text(
                   alerts[index].value,
                   style: AppTypography.labelMedium.copyWith(color: AppColors.success, fontWeight: FontWeight.w600),
@@ -267,12 +268,4 @@ class _DetailSkeleton extends StatelessWidget {
 }
 
 /* 把整数压缩为详情头适用的短格式。 */
-String _shortNumber(int value) {
-  if (value >= 1000000) {
-    return '${(value / 1000000).toStringAsFixed(1)}M';
-  }
-  if (value >= 1000) {
-    return '${(value / 1000).toStringAsFixed(1)}k';
-  }
-  return '$value';
-}
+String _shortNumber(int value) => formatCompactCount(value);
