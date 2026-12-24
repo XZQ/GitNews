@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../shared/utils/format_compact_count.dart';
 import '../../../core/domain/repo_entity.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../shared/utils/format_compact_count.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/empty_view.dart';
 import '../../../shared/widgets/repo_star_change.dart';
@@ -64,7 +64,11 @@ class HomeMobileHotReposCard extends StatelessWidget {
                   children: [
                     for (var index = 0; index < repos.length; index++) ...[
                       if (index != 0) Divider(height: 1, indent: AppSpacing.lg, endIndent: AppSpacing.lg, color: colors.outlineVariant),
-                      _HotRepoRow(repo: repos[index], rank: index + 1, onTap: () => context.push('/trending/detail/${Uri.encodeComponent(repos[index].fullName)}')),
+                      _HotRepoRow(
+                        repo: repos[index],
+                        rank: index + 1,
+                        onTap: () => context.pushNamed('trending_detail', pathParameters: {'fullName': repos[index].fullName}),
+                      ),
                     ],
                   ],
                 ),

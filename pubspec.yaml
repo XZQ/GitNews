@@ -47,6 +47,8 @@ dependencies:
   window_manager: ^0.5.2
   local_notifier: ^0.1.6
   supabase_flutter: ^2.16.0
+  # OAuth 回调协议注册(仅 Windows 生效;桌面插件已传递引入,这里转为直接依赖)。
+  win32: ^6.4.0
 
 dev_dependencies:
   flutter_test:

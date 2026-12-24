@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../shared/utils/format_signed_delta.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../domain/entities.dart';
@@ -105,7 +106,7 @@ class _LangRow extends StatelessWidget {
         Text('${percent.toStringAsFixed(1)}%', style: AppTypography.labelMedium),
         const SizedBox(width: AppSpacing.sm),
         Text(
-          '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(1)}%',
+          '${formatSignedDelta(delta)}%',
           style: AppTypography.labelSmall.copyWith(color: delta >= 0 ? AppColors.success : AppColors.danger, fontWeight: FontWeight.w600),
         ),
       ],

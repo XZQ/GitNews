@@ -49,7 +49,7 @@ class AiNewsDetailPage extends ConsumerWidget {
       title: l10n.tr('ai_news.detail_title'),
       subtitle: item?.source ?? l10n.tr('common.secondary_page_subtitle'),
       icon: Icons.article_rounded,
-      fallbackPath: '/ai_news',
+      fallbackRouteName: 'ai_news',
       actions: [
         if (item != null)
           PopupMenuButton<_DetailMenuAction>(

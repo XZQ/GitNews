@@ -7,6 +7,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../shared/utils/format_signed_delta.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/empty_view.dart';
 import '../../../shared/widgets/error_view.dart';
@@ -31,7 +32,7 @@ class StarGrowthPage extends ConsumerWidget {
       title: l10n.tr('project.star_growth.title'),
       subtitle: l10n.tr('project.star_growth.subtitle'),
       icon: Icons.show_chart_rounded,
-      fallbackPath: '/home',
+      fallbackRouteName: 'home',
       body: ResponsiveLayout(
         compact: (_) => _Body(state: state),
         medium: (_) => CenteredContent(child: _Body(state: state)),
@@ -128,7 +129,7 @@ class _WindowStatsTable extends StatelessWidget {
     final delta = growth.netChange;
     return [
       l10n.tr('project.star_growth.window.days').replaceAll('{n}', '$days'),
-      delta == null ? l10n.tr('project.star_growth.window.pending') : '${delta >= 0 ? '+' : ''}$delta',
+      delta == null ? l10n.tr('project.star_growth.window.pending') : formatSignedDelta(delta, decimals: 0),
       growth.isEmpty ? '—' : '${growth.dates.first.toIso8601String().substring(0, 10)} — ${growth.dates.last.toIso8601String().substring(0, 10)}',
       '${growth.sampleCount}/${growth.totalCount}',
     ];

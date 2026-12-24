@@ -134,7 +134,12 @@ class _TopicGrid extends StatelessWidget {
                 for (var j = 0; j < crossAxisCount; j++) ...[
                   if (j > 0) const SizedBox(width: AppSpacing.lg),
                   Expanded(
-                    child: i + j < topics.length ? TechHotspotTopicCard(topic: topics[i + j], onTap: () => context.go('/tech_hotspot/detail/${topics[i + j].id}')) : const SizedBox(),
+                    child: i + j < topics.length
+                        ? TechHotspotTopicCard(
+                            topic: topics[i + j],
+                            onTap: () => context.goNamed('tech_hotspot_detail', pathParameters: {'id': topics[i + j].id}),
+                          )
+                        : const SizedBox(),
                   ),
                 ],
               ],

@@ -5,6 +5,7 @@ import '../../core/domain/repo_entity.dart';
 import '../../core/i18n/app_localizations.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../utils/format_signed_delta.dart';
 import 'star_trend_chart.dart';
 
 /*
@@ -56,7 +57,7 @@ class RepoGrowthChart extends StatelessWidget {
             series: [ChartSeries(values: growth.values, color: colors.primary)],
             xValues: [for (final date in growth.dates) date.difference(start).inDays.toDouble()],
             xLabelBuilder: (offset) => dateAt(offset).substring(5),
-            tooltipLabel: (offset, value) => '${dateAt(offset)} UTC\n${value >= 0 ? '+' : ''}${value.round()} Star',
+            tooltipLabel: (offset, value) => '${dateAt(offset)} UTC\n${formatSignedDelta(value.round(), decimals: 0)} Star',
             height: height,
             curveSmoothness: 0,
             showDots: true,

@@ -29,6 +29,7 @@ GoRouter _router({required String initial, required Widget home, required Map<St
       for (final entry in markers.entries)
         GoRoute(
           path: entry.key,
+          name: entry.key.substring(1).replaceAll('/', '_'),
           builder: (_, __) => Scaffold(body: Text(entry.value)),
         ),
     ],

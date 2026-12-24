@@ -35,6 +35,8 @@ flutter run -d windows --dart-define=SUPABASE_URL=https://your-project.supabase.
 
 发布前必须在 Supabase 配置邮箱 OTP 投递，并为 Google、GitHub 完成 OAuth App、provider 和 `AUTH_REDIRECT_URL` 对应的平台回调注册。三种方式随正式账号服务一起启用，不再使用单独的 `AUTH_*_ENABLED` 构建开关。认证 refresh token 与 PKCE verifier 使用系统安全存储，不写入 SharedPreferences，也不与 GitHub API Token 混用。
 
+回调 scheme 的平台注册方式：Android 的 intent-filter 与 iOS/macOS 的 `CFBundleURLTypes` 在仓库内声明默认的 `github-news`；Windows 未打包分发没有安装器，应用在发起第三方登录时按 `AUTH_REDIRECT_URL` 的 scheme 幂等写入 `HKCU\Software\Classes\<scheme>`，并由 runner 把链接转发给已运行实例后退出（不会另起窗口或托盘）。若改用其它 scheme，必须同步修改 Android/iOS/macOS 的平台声明，Windows 侧无需改动。
+
 GitHub OAuth 设备登录默认关闭。只有在拥有 OAuth App Client ID 时才在构建命令加入：
 
 ```bash
@@ -43,7 +45,7 @@ flutter build windows --release --dart-define=GITHUB_OAUTH_CLIENT_ID=your_client
 
 没有该构建配置时，界面会明确引导到 Personal Access Token，不会尝试无效 OAuth 请求。
 
-`UI_AUDIT_SHORTCUTS` 只用于本地桌面走查：加 `--dart-define=UI_AUDIT_SHORTCUTS=true` 后可用小键盘 1–8 切换主入口、F1–F8 直达二级页；发布构建不要启用。
+`UI_AUDIT_SHORTCUTS` 只用于本地桌面走查：加 `--dart-define=UI_AUDIT_SHORTCUTS=true` 后可用小键盘 1–8 切换主入口、F1–F4 与 F6–F8 直达二级页（F5 被占用为无操作键）；发布构建不要启用。
 
 AI 页默认展示无需 Key 的 AI HOT 官方日报；总览当前热点与本地阅读也无需登录。“我的 AI 日报”和最终用户模型配置入口均已移除。新的资讯摘要/翻译通过发布方代理生成：客户端构建只配置公开的 `AI_ENRICHMENT_PROXY_URL` 服务 origin（HTTPS，或本机调试地址），并使用下方的 Supabase 应用账号配置。登录用户的短期会话只发送到该代理，不发送共享模型密钥；未配置代理、未登录或生成失败时隐藏新的 AI 内容，已有缓存仍可离线阅读。
 

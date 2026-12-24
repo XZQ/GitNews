@@ -26,7 +26,7 @@ class ActivityPage extends ConsumerWidget {
       title: l10n.tr('project.activity.title'),
       subtitle: l10n.tr('common.secondary_page_subtitle'),
       icon: Icons.history_rounded,
-      fallbackPath: '/project',
+      fallbackRouteName: 'project',
       body: ResponsiveLayout(
         compact: (_) => _Body(state: state),
         medium: (_) => CenteredContent(child: _Body(state: state)),

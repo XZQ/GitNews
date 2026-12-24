@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/utils/format_signed_delta.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/section_header.dart';
 
@@ -90,7 +91,7 @@ class _LanguageList extends StatelessWidget {
             Text('${l.percent.toStringAsFixed(1)}% · ${l.count}', style: AppTypography.labelMedium),
             const SizedBox(width: AppSpacing.xs2),
             Text(
-              '${l.delta >= 0 ? '+' : ''}${l.delta.toStringAsFixed(1)}',
+              formatSignedDelta(l.delta),
               style: AppTypography.labelSmall.copyWith(color: l.delta >= 0 ? AppColors.success : AppColors.danger, fontWeight: FontWeight.w600),
             ),
           ],

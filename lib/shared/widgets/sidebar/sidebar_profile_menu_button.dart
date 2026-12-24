@@ -53,7 +53,7 @@ class SidebarProfileMenuButton extends ConsumerWidget {
               Text(l10n.tr('common.settings')),
             ],
           ),
-          onTap: () => context.go('/profile/preferences'),
+          onTap: () => context.goNamed('profile_preferences'),
         ),
         PopupMenuItem<void>(
           child: Row(
@@ -65,7 +65,7 @@ class SidebarProfileMenuButton extends ConsumerWidget {
           ),
           onTap: () async {
             if (!signedIn) {
-              context.go('/profile/login');
+              context.goNamed('profile_login');
               return;
             }
             await ref.read(authSessionControllerProvider.notifier).signOut();

@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/utils/format_signed_delta.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../domain/tech_hotspot_models.dart';
 
@@ -145,7 +146,7 @@ class _LangRow extends StatelessWidget {
             Icon(isUp || isZero ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded, size: 12, color: isUp || isZero ? AppColors.trendUp : AppColors.trendDown),
             const SizedBox(width: AppSpacing.xxs),
             Text(
-              '${isUp || isZero ? '+' : ''}${stat.delta.toStringAsFixed(1)}',
+              formatSignedDelta(stat.delta),
               style: AppTypography.labelSmall.copyWith(color: isUp || isZero ? AppColors.trendUp : AppColors.trendDown, fontWeight: FontWeight.w700),
             ),
           ],

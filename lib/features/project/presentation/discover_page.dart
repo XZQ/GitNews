@@ -28,7 +28,7 @@ class DiscoverPage extends ConsumerWidget {
       title: l10n.tr('project.discover.title'),
       subtitle: l10n.tr('common.secondary_page_subtitle'),
       icon: Icons.lightbulb_outline_rounded,
-      fallbackPath: '/project',
+      fallbackRouteName: 'project',
       body: ResponsiveLayout(
         compact: (_) => _Body(state: state),
         medium: (_) => CenteredContent(child: _Body(state: state)),

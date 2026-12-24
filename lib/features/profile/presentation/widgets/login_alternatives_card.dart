@@ -77,7 +77,7 @@ class _LoginAlternativesCardState extends ConsumerState<LoginAlternativesCard> {
           if (!capabilities.isConfigured) ...[const SizedBox(height: AppSpacing.md), Text(l10n.tr('auth.other.none'), style: AppTypography.bodyMedium.copyWith(color: colors.onSurfaceVariant))],
           if (state.failure case final failure?) ...[const SizedBox(height: AppSpacing.md), Text(l10n.tr(authFailureKey(failure)), style: AppTypography.bodySmall.copyWith(color: colors.error))],
           const SizedBox(height: AppSpacing.md),
-          TextButton(onPressed: busy ? null : () => context.go('/profile'), child: Text(l10n.tr('auth.continue_anonymous'))),
+          TextButton(onPressed: busy ? null : () => context.goNamed('profile'), child: Text(l10n.tr('auth.continue_anonymous'))),
           const SizedBox(height: AppSpacing.lg),
           Text(
             l10n.tr('auth.login.disclaimer'),

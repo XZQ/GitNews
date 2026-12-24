@@ -28,7 +28,7 @@ class AiNewsSourcesPage extends ConsumerWidget {
       title: l10n.tr('settings.ai_sources.title'),
       subtitle: l10n.tr('common.secondary_page_subtitle'),
       icon: Icons.rss_feed_rounded,
-      fallbackPath: '/profile',
+      fallbackRouteName: 'profile',
       actions: [HeaderAction(tooltip: l10n.tr('settings.ai_sources.restore'), onPressed: () => _restoreDefaults(context, ref), icon: Icons.restart_alt_rounded)],
       body: Align(
         alignment: Alignment.topCenter,

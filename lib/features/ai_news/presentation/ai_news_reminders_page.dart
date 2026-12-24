@@ -41,7 +41,7 @@ class _AiNewsRemindersPageState extends ConsumerState<AiNewsRemindersPage> {
       child: SecondaryPageScaffold(
         title: l10n.tr('ai_news.reminders.title'),
         icon: Icons.notifications_rounded,
-        fallbackPath: '/ai_news',
+        fallbackRouteName: 'ai_news',
         actions: [TextButton.icon(onPressed: unread == 0 ? null : () => _markAllRead(context), icon: const Icon(Icons.done_all_rounded), label: Text(l10n.tr('ai_news.reminders.mark_all_read')))],
         body: reminders.when(
           data: _buildContent,

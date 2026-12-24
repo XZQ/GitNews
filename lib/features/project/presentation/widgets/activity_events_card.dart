@@ -65,7 +65,7 @@ class _EventTile extends StatelessWidget {
       label: semanticsLabel,
       child: ExcludeSemantics(
         child: InkWell(
-          onTap: () => context.go('/project/detail/${Uri.encodeComponent(activity.repoFullName)}'),
+          onTap: () => context.goNamed('project_detail', pathParameters: {'fullName': activity.repoFullName}),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
             child: Row(

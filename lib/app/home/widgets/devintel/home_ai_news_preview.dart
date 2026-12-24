@@ -38,7 +38,7 @@ class HomeAiNewsPreview extends ConsumerWidget {
         title: item.titleForLanguage(l10n.locale.languageCode),
         subtitle: '${item.source} · ${l10n.tr(item.category.labelKey)}',
         meta: '${item.score}',
-        onTap: () => context.go('/ai_news'),
+        onTap: () => context.goNamed('ai_news'),
       ),
     );
   }

@@ -22,7 +22,7 @@ class FollowedDevelopersPage extends StatelessWidget {
     return SecondaryPageScaffold(
       title: l10n.tr('profile.collection.developers.title'),
       icon: Icons.people_alt_rounded,
-      fallbackPath: '/profile',
+      fallbackRouteName: 'profile',
       body: ResponsiveLayout(
         compact: (_) => const _Body(),
         medium: (_) => const CenteredContent(child: _Body()),
@@ -54,7 +54,7 @@ class _BodyState extends ConsumerState<_Body> {
       return EmptyView(
         icon: Icons.person_add_outlined,
         message: l10n.tr('profile.collection.developers.empty'),
-        action: FilledButton(onPressed: () => context.go('/discover'), child: Text(l10n.tr('profile.collection.discover_action'))),
+        action: FilledButton(onPressed: () => context.goNamed('discover'), child: Text(l10n.tr('profile.collection.discover_action'))),
       );
     }
     final query = _query.trim().toLowerCase();

@@ -6,7 +6,7 @@ import '../github/github_api_support.dart';
 /* 
 *dio 客户端工厂:统一超时与拦截器链。
 * 当前只挂 `RetryInterceptor`;业务层需要时在其后追加
-*- 5xx / 网络错误重试 2 次,指数退避(500ms / 1500ms)
+*- 5xx / 网络错误重试 2 次,指数退避(500ms / 1000ms)
 *- 429 不重试,把 `Retry-After` 留给异常层处理
 */
 class DioClient {
@@ -41,7 +41,7 @@ class _RetryInterceptor extends Interceptor {
       return handler.next(err);
     }
 
-    // 指数退避:500ms、1500ms。
+    // 指数退避:500ms、1000ms。
     final delay = baseDelay * (1 << attempt);
     await Future<void>.delayed(delay);
 

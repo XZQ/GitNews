@@ -55,7 +55,7 @@ class _SidebarProfileCardState extends ConsumerState<SidebarProfileCard> {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: () => context.go('/profile'),
+            onTap: () => context.goNamed('profile'),
             borderRadius: BorderRadius.circular(AppRadius.md),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm2),

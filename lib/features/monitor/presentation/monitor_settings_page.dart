@@ -23,7 +23,7 @@ class MonitorSettingsPage extends StatelessWidget {
       title: l10n.tr('monitor.settings.title'),
       subtitle: l10n.tr('common.secondary_page_subtitle'),
       icon: Icons.tune_rounded,
-      fallbackPath: '/monitor',
+      fallbackRouteName: 'monitor',
       body: ResponsiveLayout(
         compact: (_) => const _Body(),
         medium: (_) => const CenteredContent(child: _Body()),

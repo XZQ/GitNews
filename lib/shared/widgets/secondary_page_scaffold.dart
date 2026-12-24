@@ -12,7 +12,7 @@ import 'page_header.dart';
 *visible without introducing a second navigation shell.
 */
 class SecondaryPageScaffold extends StatelessWidget {
-  const SecondaryPageScaffold({required this.title, required this.body, this.subtitle, this.icon, this.actions = const [], this.bottomNavigationBar, this.fallbackPath = '/home', super.key});
+  const SecondaryPageScaffold({required this.title, required this.body, this.subtitle, this.icon, this.actions = const [], this.bottomNavigationBar, this.fallbackRouteName = 'home', super.key});
 
   final String title;
   final String? subtitle;
@@ -20,7 +20,7 @@ class SecondaryPageScaffold extends StatelessWidget {
   final List<Widget> actions;
   final Widget? bottomNavigationBar;
   final Widget body;
-  final String fallbackPath;
+  final String fallbackRouteName;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +28,7 @@ class SecondaryPageScaffold extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final back = Tooltip(
       message: MaterialLocalizations.of(context).backButtonTooltip,
-      child: BackButton(onPressed: () => context.canPop() ? context.pop() : context.go(fallbackPath)),
+      child: BackButton(onPressed: () => context.canPop() ? context.pop() : context.goNamed(fallbackRouteName)),
     );
     return Scaffold(
       appBar: compact ? AppBar(title: Text(title), leading: back, actions: actions) : null,

@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/utils/format_signed_delta.dart';
 import '../../domain/tech_hotspot_models.dart';
 
 /* 
@@ -59,7 +60,7 @@ class TechHotspotTopicCard extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.xxs),
                       Text(
-                        '${topic.category} · ${l10n.tr('tech_hotspot.repos_short').replaceAll('{count}', '${topic.relatedRepos}')} · ${topic.growth > 0 ? '+' : ''}${topic.growth.toStringAsFixed(1)}%',
+                        '${topic.category} · ${l10n.tr('tech_hotspot.repos_short').replaceAll('{count}', '${topic.relatedRepos}')} · ${formatSignedDelta(topic.growth)}%',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.labelSmall.copyWith(color: colors.onSurfaceVariant),
@@ -170,7 +171,7 @@ class _TopicStatsBar extends StatelessWidget {
         Icon(growthIcon, size: 12, color: growthColor),
         const SizedBox(width: AppSpacing.xxs),
         Text(
-          '${topic.growth > 0 ? '+' : ''}${topic.growth.toStringAsFixed(1)}%',
+          '${formatSignedDelta(topic.growth)}%',
           style: AppTypography.labelSmall.copyWith(color: growthColor, fontWeight: FontWeight.w700),
         ),
         const SizedBox(width: AppSpacing.md),

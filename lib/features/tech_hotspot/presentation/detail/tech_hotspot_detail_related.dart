@@ -5,6 +5,7 @@ import '../../../../core/i18n/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/utils/format_signed_delta.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/section_header.dart';
 import '../../domain/tech_hotspot_models.dart';
@@ -31,12 +32,12 @@ class TechHotspotDetailRelated extends StatelessWidget {
             const Divider(height: 1),
             ListTile(
               dense: true,
-              onTap: () => context.push('/tech_hotspot/detail/${e.id}'),
+              onTap: () => context.pushNamed('tech_hotspot_detail', pathParameters: {'id': e.id}),
               leading: Icon(Icons.whatshot_rounded, size: 20, color: techHeatColor(e.heat)),
               title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.titleSmall),
               subtitle: Text('${e.category} · ${l10n.tr('tech_hotspot.detail.related_suffix').replaceAll('{heat}', e.heat.toString())}', style: AppTypography.labelSmall),
               trailing: Text(
-                '${e.growth > 0 ? '+' : ''}${e.growth.toStringAsFixed(1)}%',
+                '${formatSignedDelta(e.growth)}%',
                 style: AppTypography.labelSmall.copyWith(color: e.growth >= 0 ? AppColors.trendUp : AppColors.trendDown, fontWeight: FontWeight.w600),
               ),
             ),

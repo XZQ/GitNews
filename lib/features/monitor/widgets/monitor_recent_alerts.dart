@@ -42,7 +42,7 @@ class MonitorRecentAlerts extends ConsumerWidget {
                 icon: const Icon(Icons.done_all_rounded, size: 16),
                 label: Text(l10n.tr('monitor.alerts.mark_all_read')),
               ),
-              onTap: () => context.go('/monitor/alerts'),
+              onTap: () => context.goNamed('monitor_alerts'),
             ),
           ),
           if (alerts.isEmpty)
@@ -92,7 +92,7 @@ class MonitorAlertRow extends ConsumerWidget {
         if (id != null) {
           ref.read(monitorAlertEventsProvider.notifier).markRead(id);
         }
-        context.go('/project/detail/${Uri.encodeComponent(alert.repoFullName)}');
+        context.goNamed('project_detail', pathParameters: {'fullName': alert.repoFullName});
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),

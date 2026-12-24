@@ -111,6 +111,7 @@ class GithubMonitorRepository implements MonitorRepository {
     try {
       return await _cache.isFresh(key: cacheKey, ttl: monitorRemoteCacheTtl, now: now);
     } catch (_) {
+      // 读不到缓存元数据时按过期处理,让本次请求回源而不是静默复用未知状态的快照。
       return false;
     }
   }

@@ -82,6 +82,7 @@ class ConfigService {
     aiNewsRemindersEnabledPreferenceKey,
     serverBaseUrlPreferenceKey,
     serverWorkspacePreferenceKey,
+    serverMemberPreferenceKey,
     'local_content_monitor_rules',
     'monitor_notification_settings',
   };
@@ -136,7 +137,7 @@ class ConfigService {
       return preferences.length;
     }
 
-    final changesConnection = preferences.containsKey(serverBaseUrlPreferenceKey) || preferences.containsKey(serverWorkspacePreferenceKey);
+    final changesConnection = preferences.containsKey(serverBaseUrlPreferenceKey) || preferences.containsKey(serverWorkspacePreferenceKey) || preferences.containsKey(serverMemberPreferenceKey);
     final count = changesConnection ? await _ref.read(serverConnectionControllerProvider.notifier).importPreferences(writePreferences) : await writePreferences();
     _refreshPreferenceProviders();
     return count;
@@ -185,11 +186,12 @@ class ConfigService {
       }
       return normalizeServerBaseUrl(value);
     }
-    if (key == serverWorkspacePreferenceKey) {
-      if (value is! String || value.trim().isEmpty || value.length > 120) {
+    if (key == serverWorkspacePreferenceKey || key == serverMemberPreferenceKey) {
+      if (value is! String) {
         throw FormatException('Invalid value for $key');
       }
-      return value.trim();
+      // 与手动保存共用同一条标识规则,导入不能写入请求头无法承载的值。
+      return validateServerIdentifier(value, key == serverWorkspacePreferenceKey ? 'workspace' : 'member');
     }
     final validStringValues = switch (key) {
       'app_locale' => const {'zh_CN', 'en_US'},

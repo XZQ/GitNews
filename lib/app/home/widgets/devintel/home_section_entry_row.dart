@@ -13,6 +13,7 @@ import '../../../../features/monitor/application/monitor_providers.dart';
 import '../../../../features/project/application/project_providers.dart';
 import '../../../../features/tech_hotspot/application/tech_hotspot_providers.dart';
 import '../../../../features/trending/application/trending_providers.dart';
+import '../../../../shared/utils/format_signed_delta.dart';
 
 /*
 *首页五个栏目入口，按可用宽度和字号换行，指标只描述已加载样本。
@@ -39,7 +40,7 @@ class HomeSectionEntryRow extends ConsumerWidget {
                     for (var offset = 0; offset < columns; offset++) ...[
                       if (offset > 0) const SizedBox(width: AppSpacing.lg),
                       Expanded(
-                        child: start + offset < specs.length ? _EntryTile(key: ValueKey(specs[start + offset].path), spec: specs[start + offset]) : const SizedBox.shrink(),
+                        child: start + offset < specs.length ? _EntryTile(key: ValueKey(specs[start + offset].routeName), spec: specs[start + offset]) : const SizedBox.shrink(),
                       ),
                     ],
                   ],
@@ -77,7 +78,7 @@ class HomeSectionEntryRow extends ConsumerWidget {
         ),
         icon: Icons.auto_awesome_rounded,
         color: accent,
-        path: '/ai_news',
+        routeName: 'ai_news',
       ),
       _EntrySpec(
         label: l10n.tr('home.entry.trending.label'),
@@ -85,7 +86,7 @@ class HomeSectionEntryRow extends ConsumerWidget {
         delta: _context(l10n, trendingState, _growthText(l10n, growth)),
         icon: Icons.local_fire_department_rounded,
         color: AppColors.warning,
-        path: '/trending',
+        routeName: 'trending',
       ),
       _EntrySpec(
         label: l10n.tr('home.entry.hotspot.label'),
@@ -93,7 +94,7 @@ class HomeSectionEntryRow extends ConsumerWidget {
         delta: _context(l10n, hotspotState, l10n.tr('home.entry.current_sample')),
         icon: Icons.device_hub_rounded,
         color: accent,
-        path: '/tech_hotspot',
+        routeName: 'tech_hotspot',
       ),
       _EntrySpec(
         label: l10n.tr('home.entry.monitor.label'),
@@ -101,7 +102,7 @@ class HomeSectionEntryRow extends ConsumerWidget {
         delta: _context(l10n, monitorState, '${monitor?.stats.unreadAlertCount ?? 0} ${l10n.tr('home.entry.monitor.delta_suffix')}'),
         icon: Icons.notifications_rounded,
         color: AppColors.info,
-        path: '/monitor',
+        routeName: 'monitor',
       ),
       _EntrySpec(
         label: l10n.tr('home.entry.report.label'),
@@ -109,7 +110,7 @@ class HomeSectionEntryRow extends ConsumerWidget {
         delta: _context(l10n, projectState, '${project?.contributors.length ?? 0} ${l10n.tr('home.entry.report.delta_suffix')}'),
         icon: Icons.insights_rounded,
         color: AppColors.success,
-        path: '/project',
+        routeName: 'project',
       ),
     ];
   }
@@ -130,7 +131,7 @@ class HomeSectionEntryRow extends ConsumerWidget {
     final value = growth.netChange!;
     return l10n
         .tr('home.entry.growth_observed')
-        .replaceAll('{value}', '${value > 0 ? '+' : ''}$value')
+        .replaceAll('{value}', formatSignedDelta(value, decimals: 0))
         .replaceAll('{sample}', '${growth.sampleCount}/${growth.totalCount}')
         .replaceAll('{start}', growth.dates.first.toIso8601String().substring(0, 10))
         .replaceAll('{end}', growth.dates.last.toIso8601String().substring(0, 10));
@@ -138,14 +139,14 @@ class HomeSectionEntryRow extends ConsumerWidget {
 }
 
 class _EntrySpec {
-  const _EntrySpec({required this.label, required this.kpi, required this.delta, required this.icon, required this.color, required this.path});
+  const _EntrySpec({required this.label, required this.kpi, required this.delta, required this.icon, required this.color, required this.routeName});
 
   final String label;
   final String kpi;
   final String delta;
   final IconData icon;
   final Color color;
-  final String path;
+  final String routeName;
 }
 
 class _EntryTile extends StatelessWidget {
@@ -171,7 +172,7 @@ class _EntryTile extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: () => context.go(spec.path),
+            onTap: () => context.goNamed(spec.routeName),
             focusColor: colors.primary.withValues(alpha: 0.12),
             child: Stack(
               children: [

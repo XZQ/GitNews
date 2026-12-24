@@ -45,7 +45,7 @@ class MonitorAlertListTile extends ConsumerWidget {
         if (id != null) {
           ref.read(monitorAlertEventsProvider.notifier).markRead(id);
         }
-        context.go('/project/detail/${Uri.encodeComponent(alert.repoFullName)}');
+        context.goNamed('project_detail', pathParameters: {'fullName': alert.repoFullName});
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),

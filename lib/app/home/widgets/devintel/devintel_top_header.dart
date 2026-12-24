@@ -41,7 +41,12 @@ void _openGlobalSearch(BuildContext context, WidgetRef ref, String rawQuery) {
     projectSetter: (q) => ref.read(projectSearchQueryProvider.notifier).state = q,
     trendingSetter: (q) => ref.read(trendingSearchQueryProvider.notifier).state = q,
   );
-  GlobalSearchRouter.route(rawQuery: rawQuery, entries: entries, fallbackSetter: (q) => ref.read(trendingSearchQueryProvider.notifier).state = q, onRoute: (route) => context.go(route));
+  GlobalSearchRouter.route(
+    rawQuery: rawQuery,
+    entries: entries,
+    fallbackSetter: (q) => ref.read(trendingSearchQueryProvider.notifier).state = q,
+    onRouteName: (routeName) => context.goNamed(routeName),
+  );
 }
 
 /* 
@@ -58,7 +63,7 @@ class _BellWithDot extends ConsumerWidget {
       label: l10n.tr('a11y.notification'),
       button: true,
       child: IconButton(
-        onPressed: () => context.go('/monitor'),
+        onPressed: () => context.goNamed('monitor'),
         icon: Stack(
           clipBehavior: Clip.none,
           children: [

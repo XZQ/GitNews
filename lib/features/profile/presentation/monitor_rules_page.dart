@@ -17,7 +17,7 @@ class MonitorRulesPage extends StatelessWidget {
     return SecondaryPageScaffold(
       title: l10n.tr('monitor.rules.title'),
       icon: Icons.rule_rounded,
-      fallbackPath: '/profile',
+      fallbackRouteName: 'profile',
       body: ResponsiveLayout(
         compact: (_) => const _Body(),
         medium: (_) => const CenteredContent(child: _Body()),

@@ -43,7 +43,7 @@ class MonitorDetailPage extends ConsumerWidget {
       title: l10n.tr('monitor.detail_title'),
       subtitle: repoFullName,
       icon: Icons.notifications_active_rounded,
-      fallbackPath: '/monitor',
+      fallbackRouteName: 'monitor',
       body: state.when(
         data: (digest) {
           if (digest.monitoredRepos.isEmpty) {

@@ -22,7 +22,7 @@ class CollectPage extends StatelessWidget {
     return SecondaryPageScaffold(
       title: l10n.tr('profile.collection.starred.title'),
       icon: Icons.bookmark_rounded,
-      fallbackPath: '/profile',
+      fallbackRouteName: 'profile',
       body: ResponsiveLayout(
         compact: (_) => const _Body(),
         medium: (_) => const CenteredContent(child: _Body()),
@@ -54,7 +54,7 @@ class _BodyState extends ConsumerState<_Body> {
       return EmptyView(
         icon: Icons.bookmark_border_rounded,
         message: l10n.tr('profile.collection.starred.empty'),
-        action: FilledButton(onPressed: () => context.go('/discover'), child: Text(l10n.tr('profile.collection.discover_action'))),
+        action: FilledButton(onPressed: () => context.goNamed('discover'), child: Text(l10n.tr('profile.collection.discover_action'))),
       );
     }
     final query = _query.trim().toLowerCase();
@@ -85,7 +85,7 @@ class _BodyState extends ConsumerState<_Body> {
                         repo: repo,
                         card: false,
                         dense: true,
-                        onTap: () => context.go('/profile/detail/${Uri.encodeComponent(repo.fullName)}'),
+                        onTap: () => context.goNamed('profile_detail', pathParameters: {'fullName': repo.fullName}),
                         trailing: Semantics(
                           container: true,
                           button: true,

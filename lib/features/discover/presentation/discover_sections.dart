@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/domain/repo_entity.dart';
 import '../../../core/errors/app_exception.dart';
@@ -73,7 +72,7 @@ class DiscoverReposSection extends ConsumerWidget {
                 child: Column(
                   children: [
                     if (index != 0) const Divider(height: 1, indent: AppSpacing.lg, endIndent: AppSpacing.lg),
-                    DiscoverMonitorRow(repo: repos[index], badge: '#${index + 1}', embedded: true, onTap: () => context.go(discoverRepoDetailLocation(repos[index].fullName))),
+                    DiscoverMonitorRow(repo: repos[index], badge: '#${index + 1}', embedded: true, onTap: () => goDiscoverRepoDetail(context, repos[index].fullName)),
                   ],
                 ),
               );
@@ -84,7 +83,7 @@ class DiscoverReposSection extends ConsumerWidget {
           context: context,
           itemCount: repos.length,
           hasMore: hasMore,
-          itemBuilder: (context, i) => DiscoverMonitorRow(repo: repos[i], onTap: () => context.go(discoverRepoDetailLocation(repos[i].fullName))),
+          itemBuilder: (context, i) => DiscoverMonitorRow(repo: repos[i], onTap: () => goDiscoverRepoDetail(context, repos[i].fullName)),
         );
       },
     );
@@ -154,7 +153,7 @@ class DiscoverSkillsSection extends ConsumerWidget {
           itemCount: skills.length,
           hasMore: hasMore,
           itemBuilder: (context, i) =>
-              DiscoverMonitorRow(repo: skills[i].repo, badge: '#${skills[i].rank} · ${skills[i].category}', onTap: () => context.go(discoverRepoDetailLocation(skills[i].repo.fullName))),
+              DiscoverMonitorRow(repo: skills[i].repo, badge: '#${skills[i].rank} · ${skills[i].category}', onTap: () => goDiscoverRepoDetail(context, skills[i].repo.fullName)),
         );
       },
     );
@@ -197,7 +196,7 @@ class DiscoverProfilesSection extends ConsumerWidget {
           context: context,
           itemCount: profiles.length,
           hasMore: hasMore,
-          itemBuilder: (context, i) => DiscoverProfileRow(profile: profiles[i], onTap: () => context.go(discoverProfileDetailLocation(profiles[i]))),
+          itemBuilder: (context, i) => DiscoverProfileRow(profile: profiles[i], onTap: () => goDiscoverProfileDetail(context, profiles[i])),
         );
       },
     );

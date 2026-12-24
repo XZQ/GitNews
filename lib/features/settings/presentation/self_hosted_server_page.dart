@@ -21,7 +21,7 @@ class SelfHostedServerPage extends ConsumerWidget {
       title: l10n.tr('settings.server.title'),
       subtitle: l10n.tr('common.secondary_page_subtitle'),
       icon: Icons.dns_outlined,
-      fallbackPath: '/profile',
+      fallbackRouteName: 'profile',
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(

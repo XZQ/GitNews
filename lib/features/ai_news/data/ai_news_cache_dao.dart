@@ -1,9 +1,9 @@
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import '../../../../core/config/cache_ttl_config.dart';
-import '../../../../core/errors/app_exception.dart';
-import '../../../../core/storage/cache_meta_dao.dart';
-import '../../../../core/utils/app_logger.dart';
+import '../../../core/config/cache_ttl_config.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/storage/cache_meta_dao.dart';
+import '../../../core/utils/app_logger.dart';
 import '../domain/ai_news_item.dart';
 import '../domain/ai_news_library_filter.dart';
 import 'ai_news_filter_query.dart';

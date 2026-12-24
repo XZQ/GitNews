@@ -16,7 +16,7 @@ class ProfileSettingsPage extends StatelessWidget {
     return SecondaryPageScaffold(
       title: l10n.tr('profile.mobile_settings.title'),
       icon: Icons.tune_rounded,
-      fallbackPath: '/profile',
+      fallbackRouteName: 'profile',
       body: ResponsiveLayout(
         compact: (_) => const _SettingsBody(),
         medium: (_) => const CenteredContent(child: _SettingsBody()),

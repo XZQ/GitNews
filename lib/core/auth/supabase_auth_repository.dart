@@ -1,6 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../platform/oauth_protocol_registrar.dart';
 import '../utils/app_logger.dart';
 import 'auth_config.dart';
 import 'auth_models.dart';
@@ -70,6 +71,8 @@ class SupabaseAuthRepository implements AuthRepository {
       AppAuthProvider.github => OAuthProvider.github,
       AppAuthProvider.google => OAuthProvider.google,
     };
+    // 浏览器回调依赖系统认识 redirectTo 的 scheme;Windows 未打包分发时没有安装器代为注册。
+    registerOAuthCallbackProtocol(AuthConfig.redirectUrl);
     final opened = await _guard(() => _client.auth.signInWithOAuth(supabaseProvider, redirectTo: AuthConfig.redirectUrl, authScreenLaunchMode: LaunchMode.externalApplication));
     if (!opened) {
       throw const AppAuthFailure(AppAuthFailureKind.providerUnavailable);

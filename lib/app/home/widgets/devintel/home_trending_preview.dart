@@ -38,7 +38,7 @@ class HomeTrendingPreview extends ConsumerWidget {
         title: item.fullName,
         subtitle: item.description,
         meta: repoStarChangeText(item),
-        onTap: () => context.go('/home/detail/${Uri.encodeComponent(item.fullName)}'),
+        onTap: () => context.goNamed('home_detail', pathParameters: {'fullName': item.fullName}),
       ),
     );
   }

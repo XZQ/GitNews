@@ -77,7 +77,7 @@ class _ConfigureButton extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: OutlinedButton(
-        onPressed: () => context.go('/monitor/settings'),
+        onPressed: () => context.goNamed('monitor_settings'),
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.success,
           side: BorderSide(color: AppColors.success.withValues(alpha: 0.5)),

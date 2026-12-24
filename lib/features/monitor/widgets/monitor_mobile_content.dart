@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../shared/utils/format_compact_count.dart';
 import '../../../core/domain/data_freshness.dart';
 import '../../../core/domain/repo_check_status.dart';
 import '../../../core/domain/repo_entity.dart';
@@ -10,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../shared/utils/format_compact_count.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/repo_check_status_view.dart';
 import '../../../shared/widgets/repo_star_change.dart';
@@ -164,7 +164,7 @@ class _MonitoredRepoRow extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final accent = Color(repo.accentArgb);
     return InkWell(
-      onTap: () => context.go('/monitor/detail/${Uri.encodeComponent(repo.fullName)}'),
+      onTap: () => context.goNamed('monitor_detail', pathParameters: {'fullName': repo.fullName}),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
         child: Row(

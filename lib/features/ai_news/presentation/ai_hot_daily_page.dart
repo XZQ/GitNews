@@ -34,7 +34,7 @@ class AiHotDailyPage extends ConsumerWidget {
       title: '${l10n.tr('ai_news.daily.page_title')} · $date',
       subtitle: l10n.tr('ai_news.daily.page_subtitle'),
       icon: Icons.auto_stories_rounded,
-      fallbackPath: '/ai_news',
+      fallbackRouteName: 'ai_news',
       actions: [
         // 手动刷新必须强制回源:仅 invalidate 会命中 30 分钟 TTL 内的缓存,看起来像刷新无效。
         IconButton(

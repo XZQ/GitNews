@@ -6,6 +6,7 @@ import '../../../../core/i18n/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../features/tech_hotspot/application/tech_hotspot_providers.dart';
 import '../../../../features/tech_hotspot/domain/tech_hotspot_models.dart';
+import '../../../../shared/utils/format_signed_delta.dart';
 import '../../../../shared/widgets/home_section_preview_card.dart';
 
 /* 
@@ -36,8 +37,8 @@ class HomeHotspotPreview extends ConsumerWidget {
         rankColor: _heatColor(item.heat),
         title: item.name,
         subtitle: '${item.category} · ${item.relatedRepos} ${l10n.tr('home.section.hotspot.meta_suffix')}',
-        meta: '${item.growth > 0 ? '+' : ''}${item.growth.toStringAsFixed(1)}%',
-        onTap: () => context.go('/home/tech_hotspot_detail/${item.id}'),
+        meta: '${formatSignedDelta(item.growth)}%',
+        onTap: () => context.goNamed('home_tech_hotspot_detail', pathParameters: {'id': item.id}),
       ),
     );
   }

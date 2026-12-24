@@ -19,7 +19,7 @@ class DeveloperOptionsPage extends ConsumerWidget {
       title: l10n.tr('profile.dev_options.title'),
       subtitle: l10n.tr('profile.dev_options.subtitle'),
       icon: Icons.developer_mode_rounded,
-      fallbackPath: '/profile',
+      fallbackRouteName: 'profile',
       body: ResponsiveLayout(
         compact: (_) => const _Body(),
         medium: (_) => const CenteredContent(child: _Body()),

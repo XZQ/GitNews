@@ -18,6 +18,22 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(FLUTTER_BUILD_NAME)</string>
+	<!-- OAuth 回调深链;scheme 必须与 AuthConfig.redirectUrl 的默认值
+	     github-news://auth-callback/ 一致,改 AUTH_REDIRECT_URL 的 scheme
+	     时这里要同步修改,否则浏览器无法把授权结果送回应用。 -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.githubnews.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>github-news</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSMinimumSystemVersion</key>

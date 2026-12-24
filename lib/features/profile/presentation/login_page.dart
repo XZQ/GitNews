@@ -30,7 +30,7 @@ class LoginPage extends ConsumerWidget {
       if (previous?.isAuthenticated != true && next.isAuthenticated) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (context.mounted) {
-            context.go('/profile');
+            context.goNamed('profile');
           }
         });
       }
@@ -39,7 +39,7 @@ class LoginPage extends ConsumerWidget {
       title: l10n.tr('auth.login.title'),
       subtitle: l10n.tr('auth.login.subtitle'),
       icon: Icons.login_rounded,
-      fallbackPath: '/profile',
+      fallbackRouteName: 'profile',
       body: ResponsiveLayout(
         compact: (_) => const _LoginBody(),
         medium: (_) => const CenteredContent(maxWidth: 480, child: _LoginBody()),

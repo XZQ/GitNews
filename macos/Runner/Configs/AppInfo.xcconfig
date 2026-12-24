@@ -8,7 +8,7 @@
 PRODUCT_NAME = AI资讯
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.example.githubNews
+PRODUCT_BUNDLE_IDENTIFIER = com.githubnews.app
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.example. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 XZQ. All rights reserved.

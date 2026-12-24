@@ -118,7 +118,7 @@ class ProfileUserCard extends ConsumerWidget {
                     ? null
                     : signedIn
                     ? () => ref.read(authSessionControllerProvider.notifier).signOut()
-                    : () => context.push('/profile/login'),
+                    : () => context.pushNamed('profile_login'),
                 style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 28), tapTargetSize: MaterialTapTargetSize.shrinkWrap, alignment: Alignment.centerLeft),
                 child: Text(l10n.tr(signedIn ? 'profile.logout' : 'profile.login')),
               ),

@@ -30,7 +30,7 @@ class LanguageTrendPage extends ConsumerWidget {
       title: l10n.tr('trending.language_trend.title'),
       subtitle: l10n.tr('common.secondary_page_subtitle'),
       icon: Icons.code_rounded,
-      fallbackPath: '/trending',
+      fallbackRouteName: 'trending',
       body: state.when(
         data: (digest) {
           if (digest.languages.isEmpty) {

@@ -54,19 +54,19 @@ class _SecondaryPagesMenu extends StatelessWidget {
       tooltip: l10n.tr('common.more'),
       icon: const Icon(Icons.more_horiz_rounded, size: 20),
       constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-      onSelected: (path) => context.go(path),
+      onSelected: (routeName) => context.goNamed(routeName),
       itemBuilder: (context) => [
-        _item(context, '/project/explore', Icons.explore_outlined, 'project.explore.title'),
-        _item(context, '/project/activity', Icons.timeline_rounded, 'project.activity.title'),
-        _item(context, '/project/discover', Icons.travel_explore_outlined, 'project.discover.title'),
-        _item(context, '/project/growth', Icons.show_chart_rounded, 'project.star_growth.title'),
+        _item(context, 'project_explore', Icons.explore_outlined, 'project.explore.title'),
+        _item(context, 'project_activity', Icons.timeline_rounded, 'project.activity.title'),
+        _item(context, 'project_discover', Icons.travel_explore_outlined, 'project.discover.title'),
+        _item(context, 'project_growth', Icons.show_chart_rounded, 'project.star_growth.title'),
       ],
     );
   }
 
-  PopupMenuItem<String> _item(BuildContext context, String path, IconData icon, String titleKey) {
+  PopupMenuItem<String> _item(BuildContext context, String routeName, IconData icon, String titleKey) {
     return PopupMenuItem<String>(
-      value: path,
+      value: routeName,
       child: ListTile(leading: Icon(icon), title: Text(AppLocalizations.of(context).tr(titleKey)), contentPadding: EdgeInsets.zero),
     );
   }

@@ -145,8 +145,10 @@ void main() {
       kind: DiscoverProfileKind.people,
     );
 
-    expect(discoverProfileDetailLocation(official), '/discover/detail/openai%2Fopenai-agents-python');
-    expect(discoverProfileDetailLocation(person), '/discover/detail/karpathy%2FnanoGPT');
-    expect(discoverProfileDetailLocation(official), isNot(contains('/webview')));
+    final officialTarget = discoverProfileDetailTarget(official);
+    final personTarget = discoverProfileDetailTarget(person);
+    expect(officialTarget.routeName, 'discover_detail');
+    expect(officialTarget.pathParameters['fullName'], 'openai/openai-agents-python');
+    expect(personTarget.pathParameters['fullName'], 'karpathy/nanoGPT');
   });
 }

@@ -87,11 +87,11 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           final router = GoRouter.of(tester.element(find.byType(HomeSectionEntryRow)));
-          for (final path in ['/ai_news', '/trending', '/tech_hotspot', '/monitor', '/project']) {
-            await tester.ensureVisible(find.byKey(ValueKey(path)));
-            await tester.tap(find.byKey(ValueKey(path)));
+          for (final name in ['ai_news', 'trending', 'tech_hotspot', 'monitor', 'project']) {
+            await tester.ensureVisible(find.byKey(ValueKey(name)));
+            await tester.tap(find.byKey(ValueKey(name)));
             await tester.pumpAndSettle();
-            expect(find.text('opened:$path'), findsOneWidget);
+            expect(find.text('opened:/$name'), findsOneWidget);
             router.go('/home');
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
@@ -115,6 +115,7 @@ Widget _app(WidgetTester tester, {Future<List<AiNewsItem>>? news, List<RepoEntit
       for (final path in ['/ai_news', '/trending', '/tech_hotspot', '/monitor', '/project'])
         GoRoute(
           path: path,
+          name: path.substring(1),
           builder: (_, __) => Scaffold(body: Text('opened:$path')),
         ),
     ],

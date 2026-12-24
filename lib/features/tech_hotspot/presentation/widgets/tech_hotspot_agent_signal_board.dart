@@ -6,6 +6,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/breakpoint.dart';
+import '../../../../shared/utils/format_signed_delta.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/empty_view.dart';
 import '../../domain/tech_hotspot_models.dart';
@@ -135,7 +136,7 @@ class _AgentSignalItem extends StatelessWidget {
                       const SizedBox(width: AppSpacing.xxs),
                     ],
                     Text(
-                      '${topic.growth > 0 ? '+' : ''}${topic.growth.toStringAsFixed(1)}%',
+                      '${formatSignedDelta(topic.growth)}%',
                       style: AppTypography.labelSmall.copyWith(color: topic.growth >= 0 ? accent : AppColors.trendDown, fontWeight: FontWeight.w700),
                     ),
                   ],

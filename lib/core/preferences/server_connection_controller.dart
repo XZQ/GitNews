@@ -102,8 +102,8 @@ class ServerConnectionController extends Notifier<ServerConnectionState> {
   /* 完成绑定凭据与普通设置的持久化，失败时恢复原连接并保留错误。 */
   Future<void> save({required String baseUrl, required String workspaceId, required String memberId, required String apiKey}) {
     final normalizedUrl = normalizeServerBaseUrl(baseUrl);
-    final workspace = _identifier(workspaceId, 'workspace');
-    final member = _identifier(memberId, 'member');
+    final workspace = validateServerIdentifier(workspaceId, 'workspace');
+    final member = validateServerIdentifier(memberId, 'member');
     final key = apiKey.trim();
     if (key.isEmpty) {
       throw const FormatException('API key is required');
@@ -216,8 +216,8 @@ String normalizeServerBaseUrl(String raw) {
 // 非 ASCII 或控制字符会在 HTTP 层被拒绝,也会混进本地作用域键。
 final RegExp _identifierPattern = RegExp(r'^[\x21-\x7E]+$');
 
-/* 校验工作区和成员标识。 */
-String _identifier(String raw, String field) {
+/* 校验工作区和成员标识;配置导入与手动保存共用同一条规则。 */
+String validateServerIdentifier(String raw, String field) {
   final value = raw.trim();
   if (value.isEmpty || value.length > 120 || !_identifierPattern.hasMatch(value)) {
     throw FormatException('Invalid $field identifier');

@@ -90,7 +90,7 @@ class _RepoRowTile extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final color = Color(repo.accentArgb);
     return InkWell(
-      onTap: () => context.go('/home/detail/${Uri.encodeComponent(repo.fullName)}'),
+      onTap: () => context.goNamed('home_detail', pathParameters: {'fullName': repo.fullName}),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Row(

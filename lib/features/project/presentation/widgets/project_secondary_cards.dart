@@ -37,7 +37,10 @@ class ProjectRepoListCard extends StatelessWidget {
               children: [
                 for (var i = 0; i < repos.length; i++) ...[
                   if (i != 0) const SizedBox(height: AppSpacing.sm),
-                  RepoTile(repo: repos[i], onTap: () => context.go('/project/detail/${Uri.encodeComponent(repos[i].fullName)}')),
+                  RepoTile(
+                    repo: repos[i],
+                    onTap: () => context.goNamed('project_detail', pathParameters: {'fullName': repos[i].fullName}),
+                  ),
                 ],
               ],
             ),
@@ -100,7 +103,7 @@ class ProjectTopicChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.pill),
           onTap: () {
             ref.read(projectSearchQueryProvider.notifier).state = label;
-            context.go('/project');
+            context.goNamed('project');
           },
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs2),
@@ -132,7 +135,7 @@ class ProjectTopicCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: () {
             ref.read(projectSearchQueryProvider.notifier).state = label;
-            context.go('/project');
+            context.goNamed('project');
           },
           child: Container(
             width: 160,

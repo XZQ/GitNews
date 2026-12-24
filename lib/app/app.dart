@@ -48,18 +48,18 @@ class GitHubNewsApp extends ConsumerWidget {
             if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.numpad6): _GoTabIntent(5),
             if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.numpad7): _GoTabIntent(6),
             if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.numpad8): _GoTabIntent(7),
-            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.numpadDivide): _GoPathIntent('/ai_news/detail/seed-001'),
-            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.numpadMultiply): _GoPathIntent('/ai_news/reminders'),
-            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.numpadSubtract): _GoPathIntent('/discover/detail/openai%2Fwhisper'),
-            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.numpadAdd): _GoPathIntent('/monitor/detail/anthropics%2Fclaude-code'),
-            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.numpadDecimal): _GoPathIntent('/monitor/alerts'),
-            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.f1): _GoPathIntent('/profile/collect'),
-            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.f2): _GoPathIntent('/profile/developers'),
-            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.f3): _GoPathIntent('/profile/monitor'),
-            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.f4): _GoPathIntent('/profile/rules'),
-            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.f6): _GoPathIntent('/profile/preferences'),
-            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.f7): _GoPathIntent('/profile/sources'),
-            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.f8): _GoPathIntent('/profile/server'),
+            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.numpadDivide): _GoRouteIntent('ai_news_detail', {'id': 'seed-001'}),
+            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.numpadMultiply): _GoRouteIntent('ai_news_reminders'),
+            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.numpadSubtract): _GoRouteIntent('discover_detail', {'fullName': 'openai/whisper'}),
+            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.numpadAdd): _GoRouteIntent('monitor_detail', {'fullName': 'anthropics/claude-code'}),
+            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.numpadDecimal): _GoRouteIntent('monitor_alerts'),
+            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.f1): _GoRouteIntent('profile_collect'),
+            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.f2): _GoRouteIntent('profile_developers'),
+            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.f3): _GoRouteIntent('profile_monitor'),
+            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.f4): _GoRouteIntent('profile_rules'),
+            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.f6): _GoRouteIntent('profile_preferences'),
+            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.f7): _GoRouteIntent('profile_ai_news_sources'),
+            if (_uiAuditShortcutsEnabled) SingleActivator(LogicalKeyboardKey.f8): _GoRouteIntent('profile_self_hosted_server'),
             SingleActivator(LogicalKeyboardKey.keyR, control: true): _NoopIntent(),
             SingleActivator(LogicalKeyboardKey.f5): _NoopIntent(),
           },
@@ -69,14 +69,14 @@ class GitHubNewsApp extends ConsumerWidget {
                 onInvoke: (intent) {
                   final i = intent.index;
                   if (i >= 0 && i < appTabs.length) {
-                    router.go('/${appTabs[i].pathSegment}');
+                    router.goNamed(appTabs[i].routeName);
                   }
                   return null;
                 },
               ),
-              _GoPathIntent: CallbackAction<_GoPathIntent>(
+              _GoRouteIntent: CallbackAction<_GoRouteIntent>(
                 onInvoke: (intent) {
-                  router.go(intent.location);
+                  router.goNamed(intent.name, pathParameters: intent.pathParameters);
                   return null;
                 },
               ),
@@ -106,9 +106,10 @@ class _GoTabIntent extends Intent {
   final int index;
 }
 
-class _GoPathIntent extends Intent {
-  const _GoPathIntent(this.location);
-  final String location;
+class _GoRouteIntent extends Intent {
+  const _GoRouteIntent(this.name, [this.pathParameters = const {}]);
+  final String name;
+  final Map<String, String> pathParameters;
 }
 
 class _NoopIntent extends Intent {

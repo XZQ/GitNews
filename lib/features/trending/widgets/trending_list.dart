@@ -52,7 +52,11 @@ class TrendingList extends StatelessWidget {
                   itemCount: repos.length,
                   separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
                   itemBuilder: (context, i) {
-                    return RepoTile(repo: repos[i], rank: i + 1, onTap: () => context.go('/trending/detail/${Uri.encodeComponent(repos[i].fullName)}'));
+                    return RepoTile(
+                      repo: repos[i],
+                      rank: i + 1,
+                      onTap: () => context.goNamed('trending_detail', pathParameters: {'fullName': repos[i].fullName}),
+                    );
                   },
                 ),
               ),

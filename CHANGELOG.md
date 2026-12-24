@@ -6,6 +6,7 @@
 
 ### Added
 
+- 全项目复查第四轮(2026-12-24):新增 `formatSignedDelta` 作为带符号数值的统一口径(此前 15 处分别用 `> 0`/`>= 0`/`isUp || isZero`,同一个零值在不同页面显示成 `0.0`、`+0.0` 与 `+0.0`);Windows 新增 `registerOAuthCallbackProtocol`,发起第三方登录前按 `AUTH_REDIRECT_URL` 的 scheme 幂等写入 `HKCU\Software\Classes\<scheme>`(app_links 只读命令行、不代为注册协议,未打包分发也没有安装器);配置导出/导入补上成员 ID(`self_hosted_server_member`),并与工作区标识共用同一条校验规则。
 - 全项目复查第三轮(2026-12-20):新增 `AppInfoConfig` 作为版本号与 User-Agent 的单一来源,由 `test/core/config/app_info_config_test.dart` 对照 `pubspec.yaml` 机械校验;监控告警数值格式统一为 `monitorAlertValueLabel`;日报页手动刷新新增强制回源计数(`aiHotDailyRefreshTickProvider`);服务端校验错误响应在输入含 NaN/Infinity 时改为可渲染的 422。
 - 全项目复查第三轮·整改(2026-12-20):新增 `formatCompactCount` 作为紧凑数字的统一口径(此前十处实现 K/k 混用)、共享的资讯过滤 SQL 构造器 `AiNewsFilterQuery`、`AiNewsCacheDao.pruneStale` 与 `AiNewsReminderDao.deleteReadBefore`(`readReminderRetention`)、`GitHubResourceCache` 的显式离线回退 `fallbackToCache`(开发者资料详情启用,限流不掩盖)、`JsonSnapshotCacheDao.touch`(304 只推进验证时间)、`writePreference`(偏好写入失败留痕)与 `AppLocalizations.trFor`(无 BuildContext 的取词);服务端新增 `DELETE /v1/push/subscriptions/{id}`、投递连接固定到刚校验过的地址、GH Archive 上游 404/502 映射与归一化小时表达式索引、feeds 的 `<content>`/`content:encoded` 兜底与 32 KiB 摘要上限。
 - 全项目清扫(2026-11-15,详见 `docs/plans/exec/2026-11-15-project-sweep.md`):Harness 空白检查新增 `tools/check_diff_whitespace.ps1`,覆盖工作区 + 暂存 + CI base 区间(原先 `git diff --check` 在干净 checkout 上是空操作,漏报提交引入的空白错误)。
@@ -24,6 +25,7 @@
 
 ### Changed
 
+- 全项目复查第四轮(2026-12-24):导航统一走命名路由——34 个路由名此前有 19 个从未被使用,`SecondaryPageScaffold.fallbackPath`、全局搜索路由表、发现页详情跳转、桌面走查快捷键与各处 `context.go('/…')` 全部改为路由名,不再拼接路径字符串;iOS/macOS 的 bundle id 由模板默认值 `com.example.githubNews` 改为 `com.githubnews.app`(macOS 版权行同步);`win32` 由传递依赖转为直接依赖。
 - 全项目复查第三轮(2026-12-20):监控告警相对时间改由展示层按观测时间即时本地化,`AlertEntity` 不再携带预格式化文案,缓存不再持久化 `time`;英文相对时间补单数文案(不再出现「1 minutes ago」);语言趋势页环形图中心改为真实的领先语言与占比;AI 雷达热度趋势在没有观测历史时显示「积累中」,不再合成示例周曲线;GitHub 单资源缓存的强制刷新不再预删缓存,200 响应一律覆盖校验器;全局搜索改为英文整词(4 字母以上允许前缀)+ 中文包含匹配。
 - 全项目复查第三轮·整改(2026-12-20):监控告警只由应用层合并一次(数据层不再二次读取持久告警),`MonitorStats` 去掉恒为 0 的四个 delta 字段;后台资讯提醒的检查点改以主源验证为准,不再被单个失败的 RSS 源否决;系统通知文案与已读/稍后读失败提示接入 i18n;标题去重只在发布时间相差 48 小时内生效;资讯 DTO 逐条宽松解码,未知分类回退并留痕;陈旧缓存页不再算翻页成功;数据库 schema 升到 v8(补 `published_at` 与 `cached_at` 索引);设备流登录加入代际令牌并在离开登录页时取消;工作区/成员标识限定为可打印 ASCII;AI 资讯导航统一走命名路由。
 - 全项目复查第二轮(2026-12-19):`SyncService.push` 改为每批一次分块 SELECT + 一次 `sync_clock` 更新(替代逐记录 SELECT/UPDATE);webhook 投递结果在一个事务内持久化,同一端点每批只做一次 DNS 复查;新增 push 订阅与出队索引;WAL 只在初始化设置、sync 迁移先做廉价检查再进入写事务;四个 RSS 源并行抓取;AI 额度 14 天清理移到启动时;代理配置校验在构造时完成一次。
@@ -52,6 +54,7 @@
 
 ### Removed
 
+- 全项目复查第四轮(2026-12-24):删除运行时无人引用的 `windows/runner/resources/app_icon.png` 及其图标脚本输出;删除 `.gitignore` 中已被 `/.workbuddy/` 覆盖的 `.workbuddy/memory/`。
 - 全项目复查第三轮(2026-12-20):删除零引用的 Agent Skills 排行占位端点(自注 404)、`LocalContentState.monitoredSkills` 残留状态与三个无调用方法(「我的」监控计数随之只统计真实监控仓库)、`DiscoverSeed.seedProfiles` 及约 200 行无人使用的种子数据、两组重复的估算指标函数、`LocalDatabase.enforceCap`、`filterAiNewsItems`、`AppLogger.error`、`Breakpoints.isMedium`、`AuthCapabilities.hasAnyMethod`/`TrendingQuery.hasBoardFilter`、7 个零引用主题 token 与 7 个零引用 i18n 键。
 - 全项目复查第三轮·整改(2026-12-20):删除镜像类型 `TrendingDataSnapshot`、`AiNewsDigest.count`、`AiHotFingerprint.all` 与 `AiHotVersion` 从未展示的四个字段、`AiNewsCategory.label`、`AiNewsLibraryFilter.copyWith`、`AiNewsDetailSectionTitle.trailing`、仅测试使用的 `AiNewsApiClient.create`/`AiNewsCacheDao.clear`/`RepoSnapshotHistoryDao.forkTrend`/`AppTheme.defaultSeed`/`RateLimitGateStatus.remainingSeconds`/`ProjectReportCopy.zhCN,enUS`、仓库接口从未被传参的 `since`/`query`/`selectedOnly`、新建库里从未读写的 `ext*` 列,以及仅测试引用的 `common.search` 键。
 - 全项目复查第二轮(2026-12-19):仅测试/工具使用的 `FeedIngestor.persist` 与从未读取的 `app.state.scheduler`;零引用的一次性格式迁移脚本 `tools/format/*.py` 与被 `tools/icons/generate_branch_pulse_icon.py` 取代的 `tools/generate_app_icon.py`;已完全合并进 main 的 BaiduSync 冲突分支 `main_冲突文件_XZQ_20261124101106`(本地)。
@@ -64,6 +67,7 @@
 
 ### Fixed
 
+- 全项目复查第四轮(2026-12-24):`8da2e80` 引入的 4 个文件相对导入多一层 `../`(指向不存在的仓库根 `core/`),main 分支此前无法编译;OAuth 回调 scheme `github-news://` 在任何平台都未注册,Google/GitHub 登录的授权结果回不到应用(已补 Android intent-filter 与 iOS/macOS `CFBundleURLTypes`,Windows runner 接入 `SendAppLinkToInstance()` 避免重复实例);重试退避注释与代码不符(实际 500ms/1000ms);RUN.md 的走查快捷键写成 F1–F8(实际 F5 为无操作键);`artifacts/design-qa-ai-detail/source-mobile-390.png` 被跟踪却与 `.gitignore` 的 `/artifacts/` 冲突(移入 `docs/audits/` 并更新引用);`_isFresh` 静默吞缓存异常未留说明;`docs/plans/ai_news_roadmap.md` 补历史快照标注。
 - 全项目复查第三轮·整改(2026-12-20)CI:`subosito/flutter-action` 的固定版本由 v2.23.0 升到 v2.24.0——`windows-latest` 切换到 Windows Server 2025 镜像后不再自带 `unzip`,旧版在「Install Flutter」步骤以 exit 127 失败(2026-12-19 起的运行均因此没跑到 Flutter 与 Windows 构建门禁);新版本在缺少 `unzip` 时回退到系统 `tar.exe`。
 旧版本应用打开更高版本数据库时不再被 sqflite 默认降级删库(改为抛错进入恢复页,文件原样保留);仓库观测历史快照损坏时跳过坏点并由新观测覆盖自愈,不再让该仓库每次刷新都判成「返回数据无效」;设备登录轮询间隔限定在 1–300 秒,重新开始登录时停掉上一轮定时器;全局搜索不再把 rails、container 等普通词误路由到 AI 动态;实心按钮前景色取 `onPrimary`(琥珀、橙红等预设对比度达标);`Retry-After` 支持 HTTP 日期并拒绝负数;启动清理的 `IN` 列表分批,避免超过 SQLite 变量上限;回收旧通知失败不再拦下后续通知;AI HOT 原文链接的收尾标点正则修正(此前中文句号残留在链接里);日报页刷新按钮此前命中 30 分钟缓存、看起来无效;「关于」卡片版本写死 1.5.0/5、GitHub User-Agent 停在 `GitHubNews/0.1`、`DiscoverQueries.slice` 对非正数页码抛 RangeError、发布版崩溃兜底文案只有中文、32 行 `///` 文档注释、`onboarding_dialog.dart` 的包内自引用以及若干与代码不符的注释均已修正;STYLE.md 注释块说明去掉与空白门禁冲突的「`/*` 后跟空格」。
 - 全项目复查第三轮(2026-12-20)服务端:payload 与整数输入补 NaN/Infinity 及 SQLite 64 位上限校验(此前可写入不可渲染的行,或让后续每次读取 500);Dockerfile 的 `uv run` 加 `--no-sync`(容器启动不再重装开发依赖或依赖网络);pytest 对 `example.com` 的 webhook 校验改为离线解析;README 更正 AI 额度计数器的清理时机。

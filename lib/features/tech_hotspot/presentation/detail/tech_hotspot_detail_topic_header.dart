@@ -4,6 +4,7 @@ import '../../../../core/i18n/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/utils/format_signed_delta.dart';
 import '../../../../shared/widgets/gradient_hero_header.dart';
 import '../../domain/tech_hotspot_models.dart';
 
@@ -41,7 +42,7 @@ class TechHotspotDetailTopicHeader extends StatelessWidget {
           _MetricTile(
             icon: topic.growth >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded,
             label: l10n.tr('tech_hotspot.detail.metric.weekly'),
-            value: '${topic.growth > 0 ? '+' : ''}${topic.growth.toStringAsFixed(1)}%',
+            value: '${formatSignedDelta(topic.growth)}%',
           ),
           _MetricTile(icon: Icons.forum_rounded, label: l10n.tr('tech_hotspot.detail.metric.discussion'), value: '${topic.mentions}'),
           _MetricTile(icon: Icons.book_outlined, label: l10n.tr('tech_hotspot.detail.metric.repos'), value: '${topic.relatedRepos}'),

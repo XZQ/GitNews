@@ -54,7 +54,7 @@ class HomeMobileRadarOverview extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: l10n.tr('tech_hotspot.title'), meta: l10n.tr('tech_hotspot.subtitle'), onTap: () => context.push('/tech_hotspot'), showChevron: false),
+        SectionHeader(title: l10n.tr('tech_hotspot.title'), meta: l10n.tr('tech_hotspot.subtitle'), onTap: () => context.pushNamed('tech_hotspot'), showChevron: false),
         const SizedBox(height: AppSpacing.sm),
         state.when(
           data: (digest) => digest.topics.isEmpty ? EmptyView(icon: Icons.radar_rounded, message: l10n.tr('tech_hotspot.empty')) : _RadarSummarySections(digest: digest),
@@ -96,13 +96,13 @@ class _RadarSummarySections extends ConsumerWidget {
           compact: true,
           onTagSelected: (tag) {
             ref.read(techHotspotSearchQueryProvider.notifier).state = tag;
-            context.push('/tech_hotspot');
+            context.pushNamed('tech_hotspot');
           },
         ),
         const SizedBox(height: AppSpacing.md),
         // 跨源区块同样要有错误态:失败时只渲染骨架会让用户永远等下去。
         trending.when(
-          data: (trendingDigest) => TrendingTopicsPanel(topics: trendingDigest.topics, onTap: () => context.push('/trending'), compact: true),
+          data: (trendingDigest) => TrendingTopicsPanel(topics: trendingDigest.topics, onTap: () => context.pushNamed('trending'), compact: true),
           loading: () => const Skeleton(height: 150),
           error: (error, stack) => ErrorView(
             error: error.asAppException(stack),

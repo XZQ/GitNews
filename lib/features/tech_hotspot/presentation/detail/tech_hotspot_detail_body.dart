@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/utils/format_signed_delta.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/section_header.dart';
 import '../../domain/tech_hotspot_models.dart';
@@ -63,7 +64,7 @@ class TechHotspotDetailLanguages extends StatelessWidget {
                 Text('${lang.percent.toStringAsFixed(1)}%', style: AppTypography.labelSmall.copyWith(color: colors.onSurfaceVariant)),
                 const Spacer(),
                 Text(
-                  '${lang.delta >= 0 ? '+' : ''}${lang.delta.toStringAsFixed(1)}%',
+                  '${formatSignedDelta(lang.delta)}%',
                   style: AppTypography.labelSmall.copyWith(color: lang.delta >= 0 ? AppColors.trendUp : AppColors.trendDown, fontWeight: FontWeight.w600),
                 ),
               ],

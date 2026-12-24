@@ -33,7 +33,7 @@ class HotReposPage extends ConsumerWidget {
       title: l10n.tr('trending.hot_repos.title'),
       subtitle: l10n.tr('common.secondary_page_subtitle'),
       icon: Icons.local_fire_department_outlined,
-      fallbackPath: '/trending',
+      fallbackRouteName: 'trending',
       body: state.when(
         data: (digest) {
           if (digest.allRepos.isEmpty) {
@@ -100,7 +100,11 @@ class _Body extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: RepaintBoundary(
             // RepoTile 自带统一卡片样式,这里不再叠一层 AppCard。
-            child: RepoTile(repo: repo, rank: i + 1, onTap: () => context.go('/trending/detail/${Uri.encodeComponent(repo.fullName)}')),
+            child: RepoTile(
+              repo: repo,
+              rank: i + 1,
+              onTap: () => context.goNamed('trending_detail', pathParameters: {'fullName': repo.fullName}),
+            ),
           ),
         );
       },

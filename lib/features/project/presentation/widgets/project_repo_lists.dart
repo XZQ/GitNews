@@ -36,7 +36,11 @@ class ProjectPopularRepos extends StatelessWidget {
               children: [
                 for (var i = 0; i < repos.length; i++) ...[
                   if (i != 0) const SizedBox(height: AppSpacing.sm),
-                  RepoTile(repo: repos[i], rank: i + 1, onTap: () => context.go('/project/detail/${Uri.encodeComponent(repos[i].fullName)}')),
+                  RepoTile(
+                    repo: repos[i],
+                    rank: i + 1,
+                    onTap: () => context.goNamed('project_detail', pathParameters: {'fullName': repos[i].fullName}),
+                  ),
                 ],
               ],
             ),
@@ -74,7 +78,10 @@ class ProjectRecentlyUpdated extends StatelessWidget {
               children: [
                 for (var i = 0; i < repos.length; i++) ...[
                   if (i != 0) const SizedBox(height: AppSpacing.sm),
-                  RepoTile(repo: repos[i], onTap: () => context.go('/project/detail/${Uri.encodeComponent(repos[i].fullName)}')),
+                  RepoTile(
+                    repo: repos[i],
+                    onTap: () => context.goNamed('project_detail', pathParameters: {'fullName': repos[i].fullName}),
+                  ),
                 ],
               ],
             ),

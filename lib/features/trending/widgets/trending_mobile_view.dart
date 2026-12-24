@@ -95,7 +95,12 @@ class TrendingMobileView extends ConsumerWidget {
             separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, i) {
               final repo = digest.trendingRepos[i];
-              return RepoTile(repo: repo, rank: i + 1, dense: true, onTap: () => context.go('/trending/detail/${Uri.encodeComponent(repo.fullName)}'));
+              return RepoTile(
+                repo: repo,
+                rank: i + 1,
+                dense: true,
+                onTap: () => context.goNamed('trending_detail', pathParameters: {'fullName': repo.fullName}),
+              );
             },
           ),
         ),

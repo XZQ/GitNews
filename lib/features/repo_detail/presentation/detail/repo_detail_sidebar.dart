@@ -57,7 +57,7 @@ class RepoDetailTopicsCard extends ConsumerWidget {
                   tooltip: l10n.tr('repo_detail.topic.search').replaceAll('{topic}', topic),
                   onPressed: () {
                     ref.read(projectSearchQueryProvider.notifier).state = topic;
-                    context.go('/project');
+                    context.goNamed('project');
                   },
                 ),
             ],
@@ -88,7 +88,7 @@ class RepoDetailRelatedReposCard extends StatelessWidget {
             const Divider(height: 1),
             ListTile(
               dense: true,
-              onTap: () => context.go('/project/detail/${Uri.encodeComponent(r.fullName)}'),
+              onTap: () => context.goNamed('project_detail', pathParameters: {'fullName': r.fullName}),
               leading: CircleAvatar(
                 radius: 14,
                 backgroundColor: Color(r.accentArgb).withValues(alpha: 0.16),

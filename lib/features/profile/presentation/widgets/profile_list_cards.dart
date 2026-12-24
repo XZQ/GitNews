@@ -31,7 +31,7 @@ class ProfileOverviewListCard extends ConsumerWidget {
             iconColor: Theme.of(context).colorScheme.primary,
             label: l10n.tr('profile.section.collect'),
             count: '${content.bookmarkedRepos.length}',
-            route: '/profile/collect',
+            routeName: 'profile_collect',
           ),
           const Divider(height: 1),
           _OverviewEntry(
@@ -39,12 +39,18 @@ class ProfileOverviewListCard extends ConsumerWidget {
             iconColor: AppColors.success,
             label: l10n.tr('profile.section.developers'),
             count: '${content.followedDevelopers.length}',
-            route: '/profile/developers',
+            routeName: 'profile_developers',
           ),
           const Divider(height: 1),
-          _OverviewEntry(icon: Icons.adjust_rounded, iconColor: AppColors.info, label: l10n.tr('profile.section.monitor_topics'), count: '${content.monitoredRepos.length}', route: '/profile/monitor'),
+          _OverviewEntry(
+            icon: Icons.adjust_rounded,
+            iconColor: AppColors.info,
+            label: l10n.tr('profile.section.monitor_topics'),
+            count: '${content.monitoredRepos.length}',
+            routeName: 'profile_monitor',
+          ),
           const Divider(height: 1),
-          _OverviewEntry(icon: Icons.bolt_rounded, iconColor: AppColors.warning, label: l10n.tr('profile.section.monitor_rules'), count: '${content.enabledRuleCount}', route: '/profile/rules'),
+          _OverviewEntry(icon: Icons.bolt_rounded, iconColor: AppColors.warning, label: l10n.tr('profile.section.monitor_rules'), count: '${content.enabledRuleCount}', routeName: 'profile_rules'),
         ],
       ),
     );
@@ -53,19 +59,19 @@ class ProfileOverviewListCard extends ConsumerWidget {
 
 /* 单个个人内容入口行。 */
 class _OverviewEntry extends StatelessWidget {
-  const _OverviewEntry({required this.icon, required this.iconColor, required this.label, required this.count, required this.route});
+  const _OverviewEntry({required this.icon, required this.iconColor, required this.label, required this.count, required this.routeName});
 
   final IconData icon;
   final Color iconColor;
   final String label;
   final String count;
-  final String route;
+  final String routeName;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return InkWell(
-      onTap: () => context.go(route),
+      onTap: () => context.goNamed(routeName),
       child: SizedBox(
         height: 48,
         child: Row(

@@ -71,7 +71,11 @@ class MonitorMonitoredRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        RepoTile(repo: repo, dense: dense, onTap: () => context.go('/monitor/detail/${Uri.encodeComponent(repo.fullName)}')),
+        RepoTile(
+          repo: repo,
+          dense: dense,
+          onTap: () => context.goNamed('monitor_detail', pathParameters: {'fullName': repo.fullName}),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.sm),
           child: RepoCheckStatusView(check: check),

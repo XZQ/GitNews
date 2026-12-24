@@ -37,7 +37,7 @@ class ProfileCollectDetailCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           SizedBox(
             width: double.infinity,
-            child: FilledButton.tonalIcon(onPressed: () => context.go('/profile/collect'), icon: const Icon(Icons.open_in_new, size: 16), label: Text(l10n.tr('profile.detail.collect.open'))),
+            child: FilledButton.tonalIcon(onPressed: () => context.goNamed('profile_collect'), icon: const Icon(Icons.open_in_new, size: 16), label: Text(l10n.tr('profile.detail.collect.open'))),
           ),
         ],
       ),
@@ -68,7 +68,11 @@ class ProfileDevelopersDetailCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           SizedBox(
             width: double.infinity,
-            child: FilledButton.tonalIcon(onPressed: () => context.go('/profile/developers'), icon: const Icon(Icons.open_in_new, size: 16), label: Text(l10n.tr('profile.detail.developers.open'))),
+            child: FilledButton.tonalIcon(
+              onPressed: () => context.goNamed('profile_developers'),
+              icon: const Icon(Icons.open_in_new, size: 16),
+              label: Text(l10n.tr('profile.detail.developers.open')),
+            ),
           ),
         ],
       ),
@@ -104,7 +108,11 @@ class ProfileMonitorTopicsDetailCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           SizedBox(
             width: double.infinity,
-            child: FilledButton.tonalIcon(onPressed: () => context.go('/profile/monitor'), icon: const Icon(Icons.open_in_new, size: 16), label: Text(l10n.tr('profile.detail.monitor_topics.open'))),
+            child: FilledButton.tonalIcon(
+              onPressed: () => context.goNamed('profile_monitor'),
+              icon: const Icon(Icons.open_in_new, size: 16),
+              label: Text(l10n.tr('profile.detail.monitor_topics.open')),
+            ),
           ),
         ],
       ),
@@ -147,7 +155,11 @@ class ProfileMonitorRulesDetailCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           SizedBox(
             width: double.infinity,
-            child: FilledButton.tonalIcon(onPressed: () => context.go('/profile/rules'), icon: const Icon(Icons.open_in_new, size: 16), label: Text(l10n.tr('profile.detail.monitor_rules.manage'))),
+            child: FilledButton.tonalIcon(
+              onPressed: () => context.goNamed('profile_rules'),
+              icon: const Icon(Icons.open_in_new, size: 16),
+              label: Text(l10n.tr('profile.detail.monitor_rules.manage')),
+            ),
           ),
         ],
       ),

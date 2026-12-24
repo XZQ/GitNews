@@ -22,7 +22,7 @@ class MonitorTopicsPage extends StatelessWidget {
     return SecondaryPageScaffold(
       title: l10n.tr('profile.collection.monitored.title'),
       icon: Icons.visibility_rounded,
-      fallbackPath: '/profile',
+      fallbackRouteName: 'profile',
       body: ResponsiveLayout(
         compact: (_) => const _Body(),
         medium: (_) => const CenteredContent(child: _Body()),
@@ -54,7 +54,7 @@ class _BodyState extends ConsumerState<_Body> {
       return EmptyView(
         icon: Icons.visibility_off_outlined,
         message: l10n.tr('profile.collection.monitored.empty'),
-        action: FilledButton(onPressed: () => context.go('/monitor'), child: Text(l10n.tr('profile.collection.monitor_action'))),
+        action: FilledButton(onPressed: () => context.goNamed('monitor'), child: Text(l10n.tr('profile.collection.monitor_action'))),
       );
     }
     final query = _query.trim().toLowerCase();
@@ -85,7 +85,7 @@ class _BodyState extends ConsumerState<_Body> {
                         repo: repo,
                         card: false,
                         dense: true,
-                        onTap: () => context.go('/profile/detail/${Uri.encodeComponent(repo.fullName)}'),
+                        onTap: () => context.goNamed('profile_detail', pathParameters: {'fullName': repo.fullName}),
                         trailing: Semantics(
                           container: true,
                           button: true,

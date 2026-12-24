@@ -6,7 +6,6 @@ symbolizes live GitHub activity flowing into the app.
 
 Outputs:
   assets/brand/app_icon_source.png          master 1024
-  windows/runner/resources/app_icon.png     256
   windows/runner/resources/app_icon.ico     multi-size
   android/app/src/main/res/mipmap-*/ic_launcher.png
   ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-*@*.png
@@ -154,7 +153,6 @@ def save_ios(master: Image.Image) -> None:
 
 def save_windows(master: Image.Image) -> None:
     res = ROOT / "windows/runner/resources"
-    save_resized(master, 256, res / "app_icon.png")
     ico_sizes = [(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
     master.save(res / "app_icon.ico", format="ICO", sizes=ico_sizes)
 

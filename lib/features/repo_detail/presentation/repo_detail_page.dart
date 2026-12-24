@@ -56,7 +56,7 @@ class RepoDetailPage extends ConsumerWidget {
       title: title,
       subtitle: subtitle,
       icon: Icons.code_rounded,
-      fallbackPath: '/home',
+      fallbackRouteName: 'home',
       actions: actions,
       body: state.when(
         data: (result) {

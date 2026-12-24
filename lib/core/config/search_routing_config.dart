@@ -5,10 +5,10 @@
 *中文关键词按包含匹配,避免 rails、container 这类普通词因含有 ai/rag 片段被误路由。
 */
 class SearchRouteEntry {
-  const SearchRouteEntry({required this.route, required this.keywords, required this.searchQueryProviderSetter});
+  const SearchRouteEntry({required this.routeName, required this.keywords, required this.searchQueryProviderSetter});
 
-  // 目标路由路径。
-  final String route;
+  // 目标路由名(导航统一走 goNamed)。
+  final String routeName;
 
   // 触发关键词列表（小写）。
   final List<String> keywords;
@@ -22,7 +22,7 @@ class SearchRouteEntry {
 /* 
 *全局搜索关键词路由表。
 *匹配顺序：从上到下，首个命中即返回。
-*默认 fallback：`/trending`。
+*默认 fallback：`trending`。
 */
 class GlobalSearchRouter {
   const GlobalSearchRouter._();
@@ -38,15 +38,15 @@ class GlobalSearchRouter {
     required void Function(String) trendingSetter,
   }) {
     return [
-      SearchRouteEntry(route: '/ai_news', keywords: const ['ai', 'openai', 'anthropic', 'gemini', '模型', '资讯', '新闻', '论文'], searchQueryProviderSetter: aiNewsSetter),
-      SearchRouteEntry(route: '/tech_hotspot', keywords: const ['agent', 'mcp', 'coding', 'rag', '智能体', '雷达', '本地推理'], searchQueryProviderSetter: techHotspotSetter),
-      SearchRouteEntry(route: '/monitor', keywords: const ['monitor', 'alert', '告警', '监控', '规则'], searchQueryProviderSetter: monitorSetter),
-      SearchRouteEntry(route: '/project', keywords: const ['report', '报告', '贡献者', 'developer', 'contributor'], searchQueryProviderSetter: projectSetter),
+      SearchRouteEntry(routeName: 'ai_news', keywords: const ['ai', 'openai', 'anthropic', 'gemini', '模型', '资讯', '新闻', '论文'], searchQueryProviderSetter: aiNewsSetter),
+      SearchRouteEntry(routeName: 'tech_hotspot', keywords: const ['agent', 'mcp', 'coding', 'rag', '智能体', '雷达', '本地推理'], searchQueryProviderSetter: techHotspotSetter),
+      SearchRouteEntry(routeName: 'monitor', keywords: const ['monitor', 'alert', '告警', '监控', '规则'], searchQueryProviderSetter: monitorSetter),
+      SearchRouteEntry(routeName: 'project', keywords: const ['report', '报告', '贡献者', 'developer', 'contributor'], searchQueryProviderSetter: projectSetter),
     ];
   }
 
-  // 默认 fallback 路由。
-  static const String fallbackRoute = '/trending';
+  // 默认 fallback 路由名。
+  static const String fallbackRouteName = 'trending';
 
   // ASCII 词元(字母或数字连续段),英文关键词按词匹配。
   static final RegExp _wordPattern = RegExp(r'[a-z0-9]+');
@@ -77,7 +77,7 @@ class GlobalSearchRouter {
   /* 
   *执行搜索路由。
   */
-  static void route({required String rawQuery, required List<SearchRouteEntry> entries, required void Function(String) fallbackSetter, required void Function(String route) onRoute}) {
+  static void route({required String rawQuery, required List<SearchRouteEntry> entries, required void Function(String) fallbackSetter, required void Function(String routeName) onRouteName}) {
     final query = rawQuery.trim();
     if (query.isEmpty) {
       return;
@@ -87,12 +87,12 @@ class GlobalSearchRouter {
     for (final entry in entries) {
       if (matchesKeywords(normalized, entry.keywords)) {
         entry.searchQueryProviderSetter(query);
-        onRoute(entry.route);
+        onRouteName(entry.routeName);
         return;
       }
     }
 
     fallbackSetter(query);
-    onRoute(fallbackRoute);
+    onRouteName(fallbackRouteName);
   }
 }

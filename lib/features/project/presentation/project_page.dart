@@ -121,7 +121,12 @@ class _MobileRepoList extends StatelessWidget {
       sliver: SliverList.separated(
         itemCount: repos.length,
         separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
-        itemBuilder: (context, i) => RepoTile(repo: repos[i], rank: ranked ? i + 1 : null, dense: true, onTap: () => context.go('/project/detail/${Uri.encodeComponent(repos[i].fullName)}')),
+        itemBuilder: (context, i) => RepoTile(
+          repo: repos[i],
+          rank: ranked ? i + 1 : null,
+          dense: true,
+          onTap: () => context.goNamed('project_detail', pathParameters: {'fullName': repos[i].fullName}),
+        ),
       ),
     );
   }

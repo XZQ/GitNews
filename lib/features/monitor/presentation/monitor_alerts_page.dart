@@ -27,7 +27,7 @@ class MonitorAlertsPage extends ConsumerWidget {
       title: l10n.tr('monitor.alerts.title'),
       subtitle: l10n.tr('common.secondary_page_subtitle'),
       icon: Icons.notifications_none_rounded,
-      fallbackPath: '/monitor',
+      fallbackRouteName: 'monitor',
       body: state.when(
         data: (digest) {
           final events = ref.watch(monitorAlertEventsProvider).value ?? const [];
