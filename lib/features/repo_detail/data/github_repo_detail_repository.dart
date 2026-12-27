@@ -91,14 +91,19 @@ class GithubRepoDetailRepository implements RepoDetailRepository {
   }
 
   Future<RepoDetailDigest?> _readCached(String cacheKey) async {
-    final json = await _cache.read(cacheKey);
-    if (json == null) {
-      return null;
-    }
     try {
+      final json = await _cache.read(cacheKey);
+      if (json == null) {
+        return null;
+      }
       return repoDetailDigestFromJson(json);
     } catch (e) {
       AppLogger.warn('githubRepoDetailCacheParse', meta: {'error': e.runtimeType.toString()});
+      try {
+        await _cache.delete(cacheKey);
+      } catch (_) {
+        // 删除失败不阻断远端回退。
+      }
       return null;
     }
   }

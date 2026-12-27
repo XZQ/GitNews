@@ -75,6 +75,31 @@ void main() {
     expect(points.first.stars, 5);
     expect(points.last.stars, 94);
   });
+
+  test('single bad point is skipped without discarding valid history', () async {
+    await cache.upsert(
+      key: 'monitor_observation:v1:owner/repo',
+      payload: {
+        'repoFullName': 'owner/repo',
+        'points': [
+          {'repoFullName': 'owner/repo', 'stars': 100, 'forks': 10, 'openIssues': 2, 'observedAt': DateTime.utc(2026, 7, 1).toIso8601String()},
+          {'repoFullName': 'owner/repo', 'stars': 'bad-type', 'forks': 10, 'openIssues': 2, 'observedAt': DateTime.utc(2026, 7, 2).toIso8601String()},
+        ],
+      },
+      now: DateTime.utc(2026, 7, 2),
+    );
+
+    final points = await dao.read('owner/repo');
+    expect(points, hasLength(1));
+    expect(points.single.stars, 100);
+  });
+
+  test('concurrent records for different days are serialized without losing points', () async {
+    await Future.wait([for (var day = 1; day <= 5; day++) dao.record(observation(day: day, stars: day * 100))]);
+
+    final points = await dao.read('owner/repo');
+    expect(points.map((point) => point.stars).toList(), [100, 200, 300, 400, 500]);
+  });
 }
 
 MonitorObservation observation({int day = 1, int hour = 12, int stars = 100}) {

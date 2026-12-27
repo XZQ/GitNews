@@ -61,6 +61,8 @@ class AggregatedAiNewsRepository implements AiNewsRepository {
         if (outcome.value != null) outcome.value!,
     ];
     final incomplete = primaryOutcome.error != null || rssOutcomes.any((outcome) => outcome.error != null);
+    final primaryResult = primaryOutcome.value;
+    final primaryValidated = primaryResult != null && (primaryResult.freshness == DataFreshness.live || (primaryResult.freshness == DataFreshness.freshCache && primaryResult.revalidated));
     final times = results.map((result) => result.validatedAt).whereType<DateTime>().toList()..sort();
     return DataResult(
       data: AiNewsDigest(
@@ -68,6 +70,7 @@ class AggregatedAiNewsRepository implements AiNewsRepository {
         // 分页能力完全由主源提供;主源失败时本页即为全部。
         hasNext: primaryDigest?.hasNext ?? false,
         nextCursor: primaryDigest?.nextCursor,
+        primaryValidated: primaryValidated,
       ),
       freshness: incomplete ? DataFreshness.staleCache : combineFreshness(results.map((result) => result.freshness)),
       validatedAt: !incomplete && times.length == results.length ? times.first : null,

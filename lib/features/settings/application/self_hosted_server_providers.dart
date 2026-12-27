@@ -67,12 +67,21 @@ class SelfHostedServerController extends Notifier<SelfHostedServerStatus> {
     state = SelfHostedServerStatus(operation: operation);
     try {
       await action();
+      if (!ref.mounted) {
+        return;
+      }
       state = SelfHostedServerStatus(messageKey: successKey, lastSuccessAt: DateTime.now().toUtc());
     } on AppException catch (e) {
+      if (!ref.mounted) {
+        return;
+      }
       // 推送冲突需要用户先拉取,给针对性提示而非笼统失败。
       final conflict = e.meta['reason'] == 'conflict';
       state = SelfHostedServerStatus(messageKey: conflict ? 'settings.server.conflict' : 'settings.server.failed', error: true);
     } catch (_) {
+      if (!ref.mounted) {
+        return;
+      }
       state = const SelfHostedServerStatus(messageKey: 'settings.server.failed', error: true);
     }
   }

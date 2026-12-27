@@ -52,7 +52,7 @@ void main() {
     });
   });
 
-  group('JsonSnapshotCacheDao ETag', () {
+  group('JsonSnapshotCacheDao validators', () {
     late LocalDatabase db;
     late JsonSnapshotCacheDao dao;
 
@@ -63,33 +63,24 @@ void main() {
 
     tearDown(() async => db.close());
 
-    test('readWithEtag returns null payload and etag when key absent', () async {
-      final entry = await dao.readWithEtag('missing');
+    test('readWithValidators returns empty entry when key absent', () async {
+      final entry = await dao.readWithValidators('missing');
       expect(entry.payload, isNull);
-      expect(entry.etag, isNull);
+      expect(entry.validators.etag, isNull);
+      expect(entry.validators.lastModified, isNull);
     });
 
-    test('upsertWithEtag stores payload and etag together', () async {
-      await dao.upsertWithEtag(key: 'k1', payload: const {'a': 1}, etag: 'W/"abc"', now: DateTime.utc(2026, 7, 6));
-      final entry = await dao.readWithEtag('k1');
-      expect(entry.payload, {'a': 1});
-      expect(entry.etag, 'W/"abc"');
-    });
-
-    test('upsert (without etag) preserves existing etag', () async {
-      await dao.upsertWithEtag(key: 'k1', payload: const {'a': 1}, etag: 'W/"abc"', now: DateTime.utc(2026, 7, 6));
+    test('upsert preserves existing validators', () async {
+      await dao.upsertWithValidators(
+        key: 'k1',
+        payload: const {'a': 1},
+        validators: const HttpCacheValidators(etag: 'W/"abc"'),
+        now: DateTime.utc(2026, 7, 6),
+      );
       await dao.upsert(key: 'k1', payload: const {'a': 2}, now: DateTime.utc(2026, 7, 6, 1));
-      final entry = await dao.readWithEtag('k1');
+      final entry = await dao.readWithValidators('k1');
       expect(entry.payload, {'a': 2});
-      expect(entry.etag, 'W/"abc"');
-    });
-
-    test('upsertWithEtag with null etag preserves existing etag', () async {
-      await dao.upsertWithEtag(key: 'k1', payload: const {'a': 1}, etag: 'W/"abc"', now: DateTime.utc(2026, 7, 6));
-      await dao.upsertWithEtag(key: 'k1', payload: const {'a': 2}, etag: null, now: DateTime.utc(2026, 7, 6, 1));
-      final entry = await dao.readWithEtag('k1');
-      expect(entry.payload, {'a': 2});
-      expect(entry.etag, 'W/"abc"');
+      expect(entry.validators.etag, 'W/"abc"');
     });
 
     test('validated snapshot stores Last-Modified with payload', () async {

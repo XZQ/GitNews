@@ -1,5 +1,6 @@
 from app.db import Database
 from app.feeds import FeedSource, parse_feed
+from app.models import PushEventInput
 from conftest import persist_news
 
 SOURCE = FeedSource("example", "Example", "https://example.com/feed", "industry")
@@ -73,3 +74,20 @@ def test_summary_is_capped_and_unchanged_articles_are_not_rewritten(settings):
         row = dict(connection.execute("SELECT * FROM news_items").fetchone())
     assert row["summary"] == "Edited summary"
     assert row["content_hash"] != first["content_hash"]
+
+
+def test_multibyte_summary_respects_utf8_byte_cap_for_push_batch():
+    body = "中" * (32 * 1024)
+    entries = "\n".join(
+        f"<item><title>Post {i}</title><link>https://example.com/{i}</link>"
+        f"<description><![CDATA[{body}]]></description></item>"
+        for i in range(20)
+    )
+    items = parse_feed(f"<rss><channel>{entries}</channel></rss>".encode(), SOURCE)
+    assert len(items) == 20
+    assert all(len(item.summary.encode("utf-8")) <= 32 * 1024 for item in items)
+    event = PushEventInput(
+        event_type="news.items.created",
+        payload={"count": len(items), "items": [item.model_dump() for item in items]},
+    )
+    assert event.payload["count"] == 20

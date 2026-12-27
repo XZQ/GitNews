@@ -20,10 +20,10 @@ class GitHubTokenState {
   String get maskedToken {
     final raw = token?.trim();
     if (raw == null || raw.isEmpty) {
-      return '未配置';
+      return '';
     }
     if (raw.length <= 8) {
-      return '已配置';
+      return '••••••••';
     }
     return '${raw.substring(0, 4)}...${raw.substring(raw.length - 4)}';
   }

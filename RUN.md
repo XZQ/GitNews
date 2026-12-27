@@ -110,11 +110,10 @@ flutter run -d macos
 flutter build macos --release
 ```
 
-Android 或 Web 可用于交互调试，但不属于当前发布门禁：
+Android 可用于交互调试，但不属于当前发布门禁（Web 因依赖 `dart:io`、SQLite FFI 与 Windows 桌面能力暂不支持）：
 
 ```bash
 flutter run -d android
-flutter run -d chrome
 ```
 
 ## 6. 运行时数据行为

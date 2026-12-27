@@ -81,14 +81,14 @@ List<String> _trendLabels(int count) {
     return const [];
   }
   if (count == 2) {
-    return const ['起点', '今日'];
+    return const ['start', 'today'];
   }
   return List<String>.generate(count, (index) {
     if (index == 0) {
-      return '起点';
+      return 'start';
     }
     if (index == count - 1) {
-      return '今日';
+      return 'today';
     }
     return '+$index';
   });

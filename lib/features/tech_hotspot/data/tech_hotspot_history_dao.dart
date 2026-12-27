@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import '../../../core/domain/data_freshness.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../core/github/github_api_support.dart';
 import '../../../core/storage/json_snapshot_cache_dao.dart';
+import '../../../core/utils/app_logger.dart';
 
 const int techHotspotHistoryMaxPoints = 30;
 
@@ -17,13 +21,21 @@ class TechHotspotHistoryDao {
     final previous = _recordLocks[key] ?? Future<void>.value();
     final next = previous.then((_) => _record(key, id: id, heat: heat, mentions: mentions, relatedRepos: relatedRepos, capturedAt: capturedAt));
     // 链上吞错保持后续记录可用;调用方仍从 next 拿到真实错误。
-    _recordLocks[key] = next.catchError((Object _) {});
+    final settled = next.catchError((Object _) {});
+    _recordLocks[key] = settled;
+    // 链尾完成且期间没有新记录排入时释放锁条目,避免 Map 长期持有已完成 Future。
+    unawaited(
+      settled.whenComplete(() {
+        if (identical(_recordLocks[key], settled)) {
+          _recordLocks.remove(key);
+        }
+      }),
+    );
     return next;
   }
 
   Future<void> _record(String key, {required String id, required int heat, required int mentions, required int relatedRepos, required DateTime capturedAt}) async {
-    final payload = await _cache.read(key) ?? const <String, Object?>{};
-    final points = _pointsFromPayload(payload);
+    final points = await _storedPoints(key);
     final dayKey = GitHubApiSupport.formatDate(capturedAt.toUtc());
     final nextPoint = TechHotspotHistoryPoint(day: dayKey, heat: heat, mentions: mentions, relatedRepos: relatedRepos, capturedAt: capturedAt.toUtc());
     final byDay = {for (final point in points) point.day: point, dayKey: nextPoint};
@@ -33,11 +45,7 @@ class TechHotspotHistoryDao {
   }
 
   Future<TechHotspotTrendSnapshot?> trend(String id) async {
-    final payload = await _cache.read(_cacheKey(id));
-    if (payload == null) {
-      return null;
-    }
-    final points = _pointsFromPayload(payload);
+    final points = await _storedPoints(_cacheKey(id));
     if (points.length < 2) {
       return null;
     }
@@ -46,12 +54,37 @@ class TechHotspotHistoryDao {
     return TechHotspotTrendSnapshot(heatValues: [for (final point in points) point.heat.toDouble()], growth: _growthPercent(first.relatedRepos, last.relatedRepos), basis: MetricBasis.observed);
   }
 
-  List<TechHotspotHistoryPoint> _pointsFromPayload(Map<String, Object?> payload) {
-    final raw = payload['points'];
-    if (raw == null) {
+  /* 读取已存观测点;payload 损坏时按空历史处理并留痕,下一次记录覆盖自愈。 */
+  Future<List<TechHotspotHistoryPoint>> _storedPoints(String key) async {
+    try {
+      final payload = await _cache.read(key);
+      return payload == null ? const [] : _pointsFromPayload(payload);
+    } on AppException catch (error) {
+      if (error.cause is! FormatException && error.cause is! TypeError) {
+        rethrow;
+      }
+      AppLogger.warn('techHotspotHistory.corrupted', meta: {'reason': error.cause.runtimeType.toString()});
       return const [];
     }
-    return GitHubJson.list(raw).map(TechHotspotHistoryPoint.fromJson).toList(growable: false)..sort((a, b) => a.capturedAt.compareTo(b.capturedAt));
+  }
+
+  List<TechHotspotHistoryPoint> _pointsFromPayload(Map<String, Object?> payload) {
+    final raw = payload['points'];
+    if (raw is! List<Object?>) {
+      return const [];
+    }
+    final points = <TechHotspotHistoryPoint>[];
+    for (final item in raw) {
+      try {
+        points.add(TechHotspotHistoryPoint.fromJson(item));
+      } on FormatException {
+        AppLogger.warn('techHotspotHistory.badPoint', meta: {'op': 'decode'});
+      } on TypeError {
+        AppLogger.warn('techHotspotHistory.badPoint', meta: {'op': 'decode'});
+      }
+    }
+    points.sort((a, b) => a.capturedAt.compareTo(b.capturedAt));
+    return points;
   }
 
   double _growthPercent(int first, int last) {

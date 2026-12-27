@@ -104,48 +104,15 @@ class JsonSnapshotCacheDao {
     }
   }
 
-  /* 
-  *读取 payload 和 ETag(若曾写入)。
-  */
-  Future<EtaggedEntry> readWithEtag(String key) async {
-    final payload = await read(key);
-    final etag = await _meta.readEtag(key);
-    return EtaggedEntry(payload: payload, etag: etag);
-  }
-
-  /*
-  *同时写 payload 与 ETag。etag 为 null 时保留既有 etag 不变。
-  *三步在同一事务内,避免新 payload 配旧 ETag。
-  */
-  Future<void> upsertWithEtag({required String key, required Map<String, Object?> payload, required DateTime now, String? etag}) async {
-    try {
-      final payloadJson = jsonEncode(payload);
-      final cachedAt = now.millisecondsSinceEpoch;
-      await _atomic((txn) async {
-        await txn.insert(_table, {'cache_key': key, 'payload_json': payloadJson, 'cached_at': cachedAt}, conflictAlgorithm: ConflictAlgorithm.replace);
-        final meta = CacheMetaDao(txn);
-        await meta.upsert(key, now);
-        if (etag != null) {
-          await meta.writeEtag(key, etag);
-        }
-      });
-    } catch (e, st) {
-      throw AppException(kind: AppExceptionKind.cache, cause: e, stack: st, meta: {'op': 'jsonSnapshot.upsertWithEtag', 'key': key});
-    }
-  }
-
   /*
   *304 命中时只推进验证时间与校验器。payload 没有变化,重写一遍只会
   *把整份快照重新序列化并落盘;留空的不写,沿用既有值。
   */
-  Future<void> touch({required String key, required DateTime now, String? etag, HttpCacheValidators? validators}) async {
+  Future<void> touch({required String key, required DateTime now, HttpCacheValidators? validators}) async {
     try {
       await _atomic((txn) async {
         final meta = CacheMetaDao(txn);
         await meta.upsert(key, now);
-        if (etag != null) {
-          await meta.writeEtag(key, etag);
-        }
         if (validators != null) {
           await meta.writeValidators(key, validators);
         }
@@ -177,15 +144,6 @@ class JsonSnapshotCacheDao {
       throw AppException(kind: AppExceptionKind.cache, cause: e, stack: st, meta: {'op': 'jsonSnapshot.upsertWithValidators', 'key': key});
     }
   }
-}
-
-/* 
-*缓存项与对应的 ETag。
-*/
-class EtaggedEntry {
-  const EtaggedEntry({this.payload, this.etag});
-  final Map<String, Object?>? payload;
-  final String? etag;
 }
 
 /*

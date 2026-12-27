@@ -29,7 +29,7 @@ class TechHotspotDetailTopicHeader extends StatelessWidget {
     final heatColor = techHeatColor(topic.heat);
     return GradientHeroHeader(
       accent: heatColor,
-      title: topic.name,
+      title: l10n.trOrFallback(topic.nameKey, topic.name),
       titleStyle: AppTypography.headlineMedium,
       badges: [
         HeroBadge(label: topic.category, color: heatColor),

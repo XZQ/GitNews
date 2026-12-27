@@ -61,4 +61,15 @@ void main() {
 
     expect(trend?.heatValues, [40, 41, 42, 43, 44, 45]);
   });
+
+  test('corrupted payload recovers on subsequent records', () async {
+    await db.executor.insert('json_snapshot_cache', {'cache_key': 'tech_hotspot_history:v1:github-agent', 'payload_json': '{not-json', 'cached_at': 1});
+
+    expect(await dao.trend('github-agent'), isNull);
+    await dao.record(id: 'github-agent', heat: 60, mentions: 100, relatedRepos: 1000, capturedAt: DateTime.utc(2026, 7, 1, 8));
+    await dao.record(id: 'github-agent', heat: 72, mentions: 120, relatedRepos: 1200, capturedAt: DateTime.utc(2026, 7, 2, 8));
+
+    final trend = await dao.trend('github-agent');
+    expect(trend?.heatValues, [60, 72]);
+  });
 }

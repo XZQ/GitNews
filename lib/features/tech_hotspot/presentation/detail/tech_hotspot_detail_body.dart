@@ -25,7 +25,7 @@ class TechHotspotDetailSummary extends StatelessWidget {
         children: [
           SectionHeader(title: l10n.tr('tech_hotspot.detail.summary'), subtitle: l10n.tr('tech_hotspot.detail.summary.subtitle')),
           const SizedBox(height: AppSpacing.md),
-          Text(topic.summary, style: AppTypography.bodyLarge.copyWith(color: colors.onSurface, height: 1.7)),
+          Text(l10n.trOrFallback(topic.summaryKey, topic.summary), style: AppTypography.bodyLarge.copyWith(color: colors.onSurface, height: 1.7)),
         ],
       ),
     );

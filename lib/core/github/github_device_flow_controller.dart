@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config/api_endpoints_config.dart';
+import '../di/providers.dart';
 import '../errors/app_exception.dart';
 import '../network/dio_client.dart';
 import '../preferences/github_token_controller.dart';
@@ -106,6 +107,9 @@ class GithubDeviceFlowController extends Notifier<DeviceFlowState> {
       if (uri != null) {
         await launchUrl(Uri.parse(uri), mode: LaunchMode.externalApplication);
       }
+      if (generation != _generation || !ref.mounted) {
+        return;
+      }
       _beginPolling(generation);
     } on DioException catch (e) {
       if (generation != _generation) {
@@ -127,6 +131,7 @@ class GithubDeviceFlowController extends Notifier<DeviceFlowState> {
 
   void _beginPolling(int generation) {
     _timer?.cancel();
+    state = state.copyWith(status: DeviceFlowStatus.polling);
     _timer = Timer.periodic(Duration(seconds: state.interval), (_) => _tick(generation));
   }
 
@@ -179,10 +184,12 @@ class GithubDeviceFlowController extends Notifier<DeviceFlowState> {
       return;
     }
     try {
-      final user = await DioClient.create().get<Map<String, Object?>>(
-        ApiEndpointsConfig.githubUserPath,
-        options: Options(headers: GitHubApiSupport.headers(token: token)),
-      );
+      final user = await ref
+          .read(dioProvider)
+          .get<Map<String, Object?>>(
+            ApiEndpointsConfig.githubUserPath,
+            options: Options(headers: GitHubApiSupport.headers(token: token)),
+          );
       final login = GitHubJson.nullableString(user.data?['login']);
       final avatar = GitHubJson.nullableString(user.data?['avatar_url']);
       if (login != null) {

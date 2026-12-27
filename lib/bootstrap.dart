@@ -64,7 +64,7 @@ Future<BootstrapResult> initializeApplication({SharedPreferencesLoader? sharedPr
       // 避免孤儿快照无限增长。占位行(仅 ETag/失败标记)由 pruneStale 保留。
       final prunedKeys = await CacheMetaDao(
         database.executor,
-      ).pruneStale(now: DateTime.now(), retainFor: CacheTtlConfig.newsRetention, excludePrefixes: const ['repo_snapshot_history:', 'monitor_observation:']);
+      ).pruneStale(now: DateTime.now(), retainFor: CacheTtlConfig.newsRetention, excludePrefixes: const ['repo_snapshot_history:', 'monitor_observation:', 'tech_hotspot_history:']);
       await JsonSnapshotCacheDao.pruneSnapshotPayloads(database.executor, prunedKeys);
     } catch (_) {
       // 缓存元数据清理是最佳努力，不阻断应用启动。

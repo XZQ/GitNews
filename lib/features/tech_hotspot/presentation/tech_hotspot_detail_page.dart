@@ -30,7 +30,7 @@ class TechHotspotDetailPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(techHotspotDetailProvider(id));
     return SecondaryPageScaffold(
-      title: state.maybeWhen(data: (topic) => topic.name, orElse: () => l10n.tr('tech_hotspot.detail_title')),
+      title: state.maybeWhen(data: (topic) => l10n.trOrFallback(topic.nameKey, topic.name), orElse: () => l10n.tr('tech_hotspot.detail_title')),
       subtitle: l10n.tr('tech_hotspot.detail.summary.subtitle'),
       icon: Icons.device_hub_rounded,
       fallbackRouteName: 'tech_hotspot',

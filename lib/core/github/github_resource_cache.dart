@@ -81,7 +81,7 @@ class GitHubResourceCache {
           throw AppException(kind: AppExceptionKind.cache, meta: {'op': 'githubResource.304WithoutPayload', 'key': key});
         }
         // payload 未变化,只推进验证时间;回退缓存时报告的也是这次验证的时间。
-        await _cache.touch(key: key, etag: entry.validators.etag, now: _now());
+        await _cache.touch(key: key, validators: entry.validators, now: _now());
         return DataResult(data: cached, freshness: DataFreshness.freshCache, validatedAt: _now(), revalidated: true);
       }
       if (response.statusCode != 200) {

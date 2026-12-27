@@ -130,6 +130,9 @@ try {
         }
         $process.Dispose()
     }
+    if (Test-Path -LiteralPath $reportPath -PathType Leaf) {
+        Remove-Item -LiteralPath $reportPath -Force -ErrorAction SilentlyContinue
+    }
 }
 
 exit $exitCode

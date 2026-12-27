@@ -5,6 +5,7 @@ import gzip
 import json
 import tempfile
 import time
+import zlib
 from collections import defaultdict
 from collections.abc import Iterable
 from typing import Any, BinaryIO
@@ -19,6 +20,7 @@ from .models import GhArchiveTrend
 # Real hourly archives are ~30-150 MiB compressed and ~1-2 GiB decompressed.
 _MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024
 _MAX_DECOMPRESSED_BYTES = 4 * 1024 * 1024 * 1024
+_DECOMPRESS_CHUNK_BYTES = 64 * 1024
 # Caps per-hour unique-actor sets so one pathological archive cannot exhaust memory.
 _MAX_UNIQUE_ACTORS_PER_HOUR = 100_000
 
@@ -80,7 +82,12 @@ class GhArchiveService:
                     # upstream outage; report it as such instead of a 500.
                     raise GhArchiveUpstreamError(_BAD_GATEWAY, "GH Archive is unreachable") from error
             buffer.seek(0)
-            return await asyncio.to_thread(self.ingest_gzip, hour, buffer)
+            try:
+                return await asyncio.to_thread(self.ingest_gzip, hour, buffer)
+            except (gzip.BadGzipFile, EOFError, zlib.error, json.JSONDecodeError) as error:
+                raise GhArchiveUpstreamError(
+                    _BAD_GATEWAY, "GH Archive returned invalid archive data"
+                ) from error
 
     def ingest_gzip(self, hour: str, payload: BinaryIO) -> int:
         with gzip.GzipFile(fileobj=payload, mode="rb") as stream:
@@ -88,15 +95,25 @@ class GhArchiveService:
 
     @staticmethod
     def _bounded_events(stream: gzip.GzipFile) -> Iterable[dict[str, Any]]:
+        # Read fixed-size chunks instead of `for line in stream`: a newline-free
+        # hostile gzip stream would otherwise allocate gigabytes before the cap
+        # check ever ran.
         decompressed = 0
-        for line in stream:
-            decompressed += len(line)
+        pending = bytearray()
+        while chunk := stream.read(_DECOMPRESS_CHUNK_BYTES):
+            decompressed += len(chunk)
             if decompressed > _MAX_DECOMPRESSED_BYTES:
                 raise GhArchivePayloadTooLargeError(
                     "gh archive decompressed payload exceeds the size ceiling"
                 )
-            if line.strip():
-                yield json.loads(line)
+            pending.extend(chunk)
+            while (newline := pending.find(b"\n")) != -1:
+                line = bytes(pending[:newline])
+                del pending[: newline + 1]
+                if line.strip():
+                    yield json.loads(line)
+        if pending.strip():
+            yield json.loads(bytes(pending))
 
     def ingest_events(self, hour: str, events: Iterable[dict[str, Any]]) -> int:
         hour = normalize_hour(hour)

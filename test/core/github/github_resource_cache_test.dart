@@ -62,7 +62,7 @@ void main() {
 
   test('304 without a cached payload throws a cache error', () async {
     final key = GitHubResourceCache.cacheKey(scope: 'anonymous', method: 'GET', url: '/repos/openai/codex');
-    await meta.writeEtag(key, 'W/"orphan"');
+    await meta.writeValidators(key, const HttpCacheValidators(etag: 'W/"orphan"'));
     when(
       () => dio.get<Object?>(
         any(),
@@ -76,7 +76,12 @@ void main() {
 
   test('malformed cached payload is deleted and request omits ETag', () async {
     final key = GitHubResourceCache.cacheKey(scope: 'anonymous', method: 'GET', url: '/repos/openai/codex');
-    await cache.upsertWithEtag(key: key, payload: const {'kind': 'list', 'data': []}, etag: 'W/"wrong-kind"', now: now);
+    await cache.upsertWithValidators(
+      key: key,
+      payload: const {'kind': 'list', 'data': []},
+      validators: const HttpCacheValidators(etag: 'W/"wrong-kind"'),
+      now: now,
+    );
     when(
       () => dio.get<Object?>(
         any(),

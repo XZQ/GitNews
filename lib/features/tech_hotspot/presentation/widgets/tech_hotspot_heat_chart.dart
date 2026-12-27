@@ -82,7 +82,10 @@ class TechHotspotHeatChart extends StatelessWidget {
                   touchTooltipData: LineTouchTooltipData(
                     getTooltipItems: (spots) => [
                       for (final spot in spots)
-                        LineTooltipItem('${values[spot.spotIndex].label}\n${spot.y.toStringAsFixed(0)}', AppTypography.labelSmall.copyWith(color: colors.surface, fontWeight: FontWeight.w700)),
+                        LineTooltipItem(
+                          '${_localizedLabel(values[spot.spotIndex].label, l10n)}\n${spot.y.toStringAsFixed(0)}',
+                          AppTypography.labelSmall.copyWith(color: colors.surface, fontWeight: FontWeight.w700),
+                        ),
                     ],
                   ),
                 ),
@@ -92,10 +95,19 @@ class TechHotspotHeatChart extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [for (final index in labelIndexes) Text(values[index].label, style: AppTypography.labelSmall.copyWith(color: colors.onSurfaceVariant))],
+            children: [for (final index in labelIndexes) Text(_localizedLabel(values[index].label, l10n), style: AppTypography.labelSmall.copyWith(color: colors.onSurfaceVariant))],
           ),
         ],
       ),
     );
+  }
+
+  /* 兼容新语义标记与旧缓存中的中文标签。 */
+  static String _localizedLabel(String raw, AppLocalizations l10n) {
+    return switch (raw) {
+      'start' || '起点' => l10n.tr('tech_hotspot.heat_chart.start'),
+      'today' || '今日' => l10n.tr('tech_hotspot.heat_chart.today'),
+      _ => raw,
+    };
   }
 }

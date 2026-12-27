@@ -42,9 +42,12 @@ class _WebViewPageState extends State<WebViewPage> {
       'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, '
       'like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
 
-  /* 把非 http(s) 协议或新窗口请求交给系统浏览器;失败时静默,不打断当前页面。 */
+  // 外跳只放行网页与常见联系协议,防止不可信页面借 window.open 唤起本机 file:// 等协议。
+  static const Set<String> _allowedExternalSchemes = {'http', 'https', 'mailto', 'tel'};
+
+  /* 把安全的外跳协议或新窗口请求交给系统浏览器;失败或不受支持时静默,不打断当前页面。 */
   static Future<void> _launchExternally(Uri? uri) async {
-    if (uri == null) {
+    if (uri == null || !_allowedExternalSchemes.contains(uri.scheme.toLowerCase())) {
       return;
     }
     try {

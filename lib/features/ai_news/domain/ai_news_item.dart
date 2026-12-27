@@ -150,9 +150,12 @@ class AiNewsItem {
 *一次拉取的页面结果。
 */
 class AiNewsDigest {
-  const AiNewsDigest({required this.items, required this.hasNext, this.nextCursor});
+  const AiNewsDigest({required this.items, required this.hasNext, this.nextCursor, this.primaryValidated});
 
   final List<AiNewsItem> items;
   final bool hasNext;
   final String? nextCursor;
+
+  // 多源聚合时记录主源本轮是否验证成功;后台提醒检查点据此判断,无需重复请求主源。
+  final bool? primaryValidated;
 }

@@ -95,14 +95,19 @@ class GithubTechHotspotRepository implements TechHotspotRepository {
   Future<List<TechTopic>> allTopics() async => (await getDigest()).data.topics;
 
   Future<TechHotspotDigest?> _readCached() async {
-    final json = await _cache.read(_cacheKey);
-    if (json == null) {
-      return null;
-    }
     try {
+      final json = await _cache.read(_cacheKey);
+      if (json == null) {
+        return null;
+      }
       return techHotspotDigestFromJson(json);
     } catch (e) {
       AppLogger.warn('githubTechHotspotCacheParse', meta: {'error': e.runtimeType.toString()});
+      try {
+        await _cache.delete(_cacheKey);
+      } catch (_) {
+        // 删除失败不阻断远端回退。
+      }
       return null;
     }
   }

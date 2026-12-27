@@ -5,7 +5,6 @@ import '../../../core/config/cache_ttl_config.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/domain/data_freshness.dart';
 import '../../../core/github/rate_limit_gate.dart';
-import '../../../core/i18n/app_localizations.dart';
 import '../../../core/preferences/github_token_controller.dart';
 import '../../../core/preferences/trending_data_source_mode_controller.dart';
 import '../../../core/storage/storage_providers.dart';
@@ -19,30 +18,6 @@ import '../domain/entities.dart';
 import '../domain/trending_repository.dart';
 
 const Duration trendingGithubCacheTtl = CacheTtlConfig.trending;
-
-class TrendingDataSourceStatus {
-  const TrendingDataSourceStatus({required this.mode, required this.hasToken, required this.cacheTtl});
-
-  final TrendingDataSourceMode mode;
-  final bool hasToken;
-  final Duration cacheTtl;
-
-  bool get isGithub => mode == TrendingDataSourceMode.github;
-
-  String label(AppLocalizations l10n) {
-    if (!isGithub) {
-      return l10n.tr('trending.source.local');
-    }
-    final source = hasToken ? l10n.tr('trending.source.github_token') : l10n.tr('trending.source.github_anonymous');
-    return source + l10n.tr('trending.source.cache_suffix').replaceAll('{minutes}', cacheTtl.inMinutes.toString());
-  }
-}
-
-final trendingDataSourceStatusProvider = Provider<TrendingDataSourceStatus>((ref) {
-  final mode = ref.watch(trendingDataSourceModeControllerProvider);
-  final token = ref.watch(githubTokenControllerProvider);
-  return TrendingDataSourceStatus(mode: mode, hasToken: token.hasToken, cacheTtl: trendingGithubCacheTtl);
-});
 
 final trendingClockProvider = Provider<DateTime Function()>((ref) {
   return DateTime.now;

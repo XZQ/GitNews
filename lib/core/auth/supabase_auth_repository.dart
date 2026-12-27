@@ -125,7 +125,7 @@ AppIdentity? _identityFromUser(User? user) {
     return null;
   }
   final metadata = user.userMetadata ?? const <String, dynamic>{};
-  final displayName = _firstString(metadata, const ['display_name', 'full_name', 'name', 'user_name']) ?? maskEmailAddress(user.email).trim().takeIfNotEmpty() ?? 'AI 用户';
+  final displayName = _firstString(metadata, const ['display_name', 'full_name', 'name', 'user_name']) ?? maskEmailAddress(user.email).trim().takeIfNotEmpty() ?? '';
   return AppIdentity(
     userId: user.id,
     displayName: displayName,

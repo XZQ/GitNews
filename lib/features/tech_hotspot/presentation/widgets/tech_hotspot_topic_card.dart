@@ -53,7 +53,7 @@ class TechHotspotTopicCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        topic.name,
+                        l10n.trOrFallback(topic.nameKey, topic.name),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.titleSmall.copyWith(color: colors.onSurface, fontWeight: FontWeight.w700),
@@ -97,12 +97,12 @@ class TechHotspotTopicCard extends StatelessWidget {
               _TopicHeader(topic: topic, heatColor: heatColor),
               const SizedBox(height: AppSpacing.md),
               Text(
-                topic.name,
+                l10n.trOrFallback(topic.nameKey, topic.name),
                 style: AppTypography.titleMedium.copyWith(color: colors.onSurface, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                topic.summary,
+                l10n.trOrFallback(topic.summaryKey, topic.summary),
                 style: AppTypography.bodySmall.copyWith(color: colors.onSurfaceVariant, height: 1.5),
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,

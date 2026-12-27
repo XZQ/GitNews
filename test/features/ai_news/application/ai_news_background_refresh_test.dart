@@ -246,6 +246,24 @@ void main() {
     expect(await reminders.readAll(), isEmpty);
   });
 
+  test('aggregate primaryValidated avoids redundant primary fetches in both outcomes', () async {
+    response = DataResult(
+      data: AiNewsDigest(items: [_item('new-item', now)], hasNext: false, primaryValidated: false),
+      freshness: DataFreshness.staleCache,
+    );
+    await refresher.refresh();
+    expect(prefs.getString('ai_hot_selected_fingerprint_v1'), 'old');
+    verifyNever(() => primary.fetchItems());
+
+    response = DataResult(
+      data: AiNewsDigest(items: [_item('new-item', now)], hasNext: false, primaryValidated: true),
+      freshness: DataFreshness.staleCache,
+    );
+    await refresher.refresh();
+    expect(prefs.getString('ai_hot_selected_fingerprint_v1'), 'new');
+    verifyNever(() => primary.fetchItems());
+  });
+
   test('notification copy comes from the i18n table for the configured app locale', () async {
     response = DataResult(
       data: AiNewsDigest(items: [_item('new-item', now), _item('other-item', now)], hasNext: false),

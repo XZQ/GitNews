@@ -94,9 +94,9 @@ class GithubMonitorRepository implements MonitorRepository {
 
   /* 限流或本地处理失败时，保留已观测值并持久化本次失败。 */
   Future<DataResult<MonitorDigest>> _fallbackResult(MonitorDigest? cached, DateTime now, DateTime? validatedAt, RepoCheckFailure failure) async {
-    final previous = {for (final repo in cached?.monitoredRepos ?? <RepoEntity>[]) repo.fullName: repo};
+    final previous = {for (final repo in cached?.monitoredRepos ?? <RepoEntity>[]) repo.fullName.toLowerCase(): repo};
     final digest = _assembler.fromRepos(
-      [for (final name in repos) previous[name] ?? pendingMonitorRepo(name)],
+      [for (final name in repos) previous[name.toLowerCase()] ?? pendingMonitorRepo(name)],
       checks: {for (final name in repos) name: RepoCheckStatus(attemptedAt: now, validatedAt: cached?.checks[name]?.validatedAt, failure: failure)},
     );
     try {

@@ -61,14 +61,14 @@ void main() {
 
     test('prune keeps etag-only placeholder rows', () async {
       final now = DateTime.utc(2026, 10, 12);
-      // 仅写 ETag 的行 last_fetched_at=0:没有成功拉取语义,
+      // 仅写校验器的行 last_fetched_at=0:没有成功拉取语义,
       // 清掉会丢失条件请求校验器,必须保留。
-      await dao.writeEtag('etag-only', 'W/"abc"');
+      await dao.writeValidators('etag-only', const HttpCacheValidators(etag: 'W/"abc"'));
       await dao.markValidationFailed('failed-marker');
       await dao.upsert('expired', now.subtract(const Duration(days: 3)));
 
       expect(await dao.pruneStale(now: now, retainFor: const Duration(days: 2)), ['expired']);
-      expect(await dao.readEtag('etag-only'), 'W/"abc"');
+      expect((await dao.readValidators('etag-only')).etag, 'W/"abc"');
       expect(await dao.hasFailedValidation('failed-marker'), isTrue);
     });
 
@@ -94,7 +94,7 @@ void main() {
     });
   });
 
-  group('CacheMetaDao ETag', () {
+  group('CacheMetaDao validators', () {
     late LocalDatabase db;
     late CacheMetaDao dao;
 
@@ -105,34 +105,31 @@ void main() {
 
     tearDown(() async => db.close());
 
-    test('readEtag should return null when key absent', () async {
-      expect(await dao.readEtag('missing'), isNull);
+    test('readValidators should return empty validators when key absent', () async {
+      final validators = await dao.readValidators('missing');
+      expect(validators.etag, isNull);
+      expect(validators.lastModified, isNull);
     });
 
-    test('writeEtag then readEtag should round-trip', () async {
-      await dao.upsert('k', DateTime.utc(2026, 7, 6));
-      await dao.writeEtag('k', 'W/"abc"');
-      expect(await dao.readEtag('k'), 'W/"abc"');
-    });
-
-    test('writeEtag should preserve last_fetched_at', () async {
+    test('writeValidators should preserve last_fetched_at', () async {
       final t = DateTime.utc(2026, 7, 6, 10);
       await dao.upsert('k', t);
-      await dao.writeEtag('k', 'W/"abc"');
+      await dao.writeValidators('k', const HttpCacheValidators(etag: 'W/"abc"'));
+      expect((await dao.readValidators('k')).etag, 'W/"abc"');
       expect(await dao.lastFetched('k'), t);
     });
 
-    test('writeEtag on missing key inserts row with zero timestamp', () async {
-      await dao.writeEtag('k', 'W/"def"');
-      expect(await dao.readEtag('k'), 'W/"def"');
+    test('writeValidators on missing key inserts row with zero timestamp', () async {
+      await dao.writeValidators('k', const HttpCacheValidators(etag: 'W/"def"'));
+      expect((await dao.readValidators('k')).etag, 'W/"def"');
       expect(await dao.lastFetched('k'), DateTime.fromMillisecondsSinceEpoch(0, isUtc: true));
     });
 
-    test('delete should clear etag too', () async {
+    test('delete should clear validators too', () async {
       await dao.upsert('k', DateTime.utc(2026, 7, 6));
-      await dao.writeEtag('k', 'W/"abc"');
+      await dao.writeValidators('k', const HttpCacheValidators(etag: 'W/"abc"'));
       await dao.delete('k');
-      expect(await dao.readEtag('k'), isNull);
+      expect((await dao.readValidators('k')).etag, isNull);
       expect(await dao.lastFetched('k'), isNull);
     });
 

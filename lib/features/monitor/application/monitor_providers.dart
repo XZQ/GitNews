@@ -76,10 +76,15 @@ class MonitorDigestNotifier extends AsyncNotifier<DataResult<MonitorDigest>> {
 
   @override
   /* Riverpod 在仓库集合变更时隔离旧请求的结果。 */
-  Future<DataResult<MonitorDigest>> build() {
+  Future<DataResult<MonitorDigest>> build() async {
     final force = _forceNextBuild;
     _forceNextBuild = false;
-    return ref.watch(monitorRepositoryProvider).getDigest(force: force);
+    final result = await ref.watch(monitorRepositoryProvider).getDigest(force: force);
+    // 首次加载或 TTL 过期触发远端检查并写入新告警时,同步刷新告警列表。
+    if (result.revalidated && ref.mounted) {
+      ref.invalidate(monitorAlertEventsProvider);
+    }
+    return result;
   }
 
   /* 合并重复点击并等待实际检查结果。 */

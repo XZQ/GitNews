@@ -13,6 +13,22 @@ void main() {
     expect(event.sources.toSet(), {'Source A', 'Source B'});
   });
 
+  test('non-adjacent matching article joins the matching cluster instead of the last cluster', () {
+    final items = [
+      _item('a1', 'OpenAI launches GPT 6 model today', 'Source A'),
+      _item('b', 'New robotics funding round announced', 'Source B'),
+      _item('a2', 'OpenAI GPT 6 model launches today', 'Source C'),
+    ];
+
+    final clusters = clusterAiNewsEvents(items);
+
+    expect(clusters, hasLength(2));
+    final merged = clusters.singleWhere((cluster) => cluster.items.length == 2);
+    expect(merged.items.map((item) => item.id).toSet(), {'a1', 'a2'});
+    final separate = clusters.singleWhere((cluster) => cluster.items.length == 1);
+    expect(separate.items.single.id, 'b');
+  });
+
   test('same title outside time window remains separate', () {
     final first = _item('a', 'OpenAI launches GPT 6 model', 'A');
     final second = AiNewsItem(

@@ -32,7 +32,8 @@ class ProfileUserCard extends ConsumerWidget {
     final local = ref.watch(localContentControllerProvider);
     final githubConnected = local.cachedUserName?.isNotEmpty ?? false;
     final signedIn = identity != null;
-    final displayName = identity?.displayName ?? l10n.tr('profile.user.anonymous_name');
+    final rawName = identity?.displayName.trim() ?? '';
+    final displayName = rawName.isNotEmpty ? rawName : l10n.tr(signedIn ? 'profile.user.default_name' : 'profile.user.anonymous_name');
     final avatarUrl = identity?.avatarUrl;
     final compact = Breakpoints.isCompact(context);
     final initial = displayName.trim().isEmpty ? '?' : displayName.trim().characters.first.toUpperCase();

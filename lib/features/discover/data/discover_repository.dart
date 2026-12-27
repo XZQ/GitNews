@@ -55,9 +55,9 @@ class DiscoverRepository {
     // 成功后 upsert 自然覆盖旧值。
     if (!_blocked()) {
       if (!force && await _isFresh(key, CacheTtlConfig.discover, now)) {
-        final cached = await _cache.read(key);
+        final cached = await _readReposCache(key);
         if (cached != null) {
-          return DataResult(data: DiscoverCacheCodec.decodeRepos(cached), freshness: DataFreshness.freshCache);
+          return DataResult(data: cached, freshness: DataFreshness.freshCache);
         }
       }
       try {
@@ -72,9 +72,9 @@ class DiscoverRepository {
         AppLogger.warn('discoverTrending', meta: {'error': e.runtimeType.toString()});
       }
     }
-    final cached = await _cache.read(key);
+    final cached = await _readReposCache(key);
     if (cached != null) {
-      return DataResult(data: DiscoverCacheCodec.decodeRepos(cached), freshness: DataFreshness.staleCache);
+      return DataResult(data: cached, freshness: DataFreshness.staleCache);
     }
     return DataResult(
       data: DiscoverQueries.slice(DiscoverSeed.seedPopularRepos, page: page, perPage: perPage),
@@ -87,9 +87,9 @@ class DiscoverRepository {
     final key = DiscoverQueries.pageKey(DiscoverQueries.skillsCache, page, perPage);
     if (!_blocked()) {
       if (!force && await _isFresh(key, CacheTtlConfig.skills, now)) {
-        final cached = await _cache.read(key);
+        final cached = await _readSkillsCache(key);
         if (cached != null) {
-          return DataResult(data: DiscoverCacheCodec.decodeSkills(cached), freshness: DataFreshness.freshCache);
+          return DataResult(data: cached, freshness: DataFreshness.freshCache);
         }
       }
       try {
@@ -109,9 +109,9 @@ class DiscoverRepository {
         AppLogger.warn('discoverSkills', meta: {'error': e.runtimeType.toString()});
       }
     }
-    final cached = await _cache.read(key);
+    final cached = await _readSkillsCache(key);
     if (cached != null) {
-      return DataResult(data: DiscoverCacheCodec.decodeSkills(cached), freshness: DataFreshness.staleCache);
+      return DataResult(data: cached, freshness: DataFreshness.staleCache);
     }
     return DataResult(
       data: DiscoverQueries.slice(DiscoverSeed.seedAgentSkills, page: page, perPage: perPage),
@@ -146,6 +146,25 @@ class DiscoverRepository {
       return await _cache.isFresh(key: key, ttl: ttl, now: now);
     } catch (_) {
       return false;
+    }
+  }
+
+  Future<List<RepoEntity>?> _readReposCache(String key) => _readCache(key, DiscoverCacheCodec.decodeRepos);
+
+  Future<List<SkillEntity>?> _readSkillsCache(String key) => _readCache(key, DiscoverCacheCodec.decodeSkills);
+
+  Future<T?> _readCache<T>(String key, T Function(Map<String, Object?> json) decode) async {
+    try {
+      final cached = await _cache.read(key);
+      return cached == null ? null : decode(cached);
+    } catch (e) {
+      AppLogger.warn('discoverCacheParse', meta: {'error': e.runtimeType.toString()});
+      try {
+        await _cache.delete(key);
+      } catch (_) {
+        // 删除失败不阻断远端/种子回退。
+      }
+      return null;
     }
   }
 

@@ -48,6 +48,7 @@ void main() {
         ),
         GoRoute(
           path: '/webview',
+          name: 'webview',
           builder: (context, state) {
             webviewUrls.add(state.uri.queryParameters['url'] ?? '');
             return Scaffold(body: Text('WebView:${state.uri.queryParameters['title']}'));

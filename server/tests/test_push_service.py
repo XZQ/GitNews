@@ -238,4 +238,7 @@ async def test_non_webhook_kinds_skip_url_validation(client):
     # Gateway kinds carry device tokens, not URLs; they stay in the outbox for
     # an external gateway and must not be URL-validated.
     service.subscribe("a", PushSubscriptionInput(id="device-1", kind="fcm", endpoint="device-token"))
-    assert service.enqueue("a", PushEventInput(event_type="t", payload={})) == 1
+    assert service.enqueue("a", PushEventInput(event_type="t", payload={"ok": True})) == 1
+    outbox = service.outbox("a", status="pending", limit=10)
+    assert outbox[0]["payload"] == {"ok": True}
+    assert "payload_json" not in outbox[0]

@@ -40,10 +40,11 @@ List<AiNewsEventCluster> clusterAiNewsEvents(List<AiNewsItem> items, {Duration t
       }
     }
     if (match == null) {
-      clusters.add(<AiNewsItem>[]);
+      match = <AiNewsItem>[];
+      clusters.add(match);
       benchmarkTokens.add(tokens);
     }
-    clusters.last.add(item);
+    match.add(item);
   }
 
   final result = [for (final cluster in clusters) AiNewsEventCluster(primary: _primary(cluster), items: List.unmodifiable(cluster))];

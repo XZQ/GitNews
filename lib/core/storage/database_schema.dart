@@ -14,7 +14,7 @@ const String _kCreateCacheMeta = '''
     last_fetched_at  INTEGER NOT NULL,
     payload_hash     TEXT,
     ext1             TEXT,
-    ext2             INTEGER
+    ext2             TEXT
   )
 ''';
 

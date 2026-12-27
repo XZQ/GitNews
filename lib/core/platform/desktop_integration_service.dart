@@ -49,8 +49,12 @@ class DesktopIntegrationService with WindowListener, TrayListener {
       // 窗口插件不可用时保留系统默认关闭行为。
     }
     try {
-      await trayManager.setIcon(_trayIconPath());
-      await trayManager.setToolTip('AI资讯');
+      final iconPath = _trayIconPath();
+      if (iconPath == null) {
+        throw StateError('No tray icon available for current platform');
+      }
+      await trayManager.setIcon(iconPath);
+      await trayManager.setToolTip(_appName());
       await trayManager.setContextMenu(
         Menu(
           items: [
@@ -84,7 +88,7 @@ class DesktopIntegrationService with WindowListener, TrayListener {
       }
     }
     try {
-      await localNotifier.setup(appName: 'AI资讯', shortcutPolicy: ShortcutPolicy.requireCreate);
+      await localNotifier.setup(appName: _appName(), shortcutPolicy: ShortcutPolicy.requireCreate);
       _notificationsReady = true;
     } catch (_) {
       _notificationsReady = false;
@@ -94,7 +98,7 @@ class DesktopIntegrationService with WindowListener, TrayListener {
   /* 保持首帧前的非阻塞窗口展示，并在插件异步失败时保留可见窗口。 */
   Future<void> _showInitialWindow() async {
     try {
-      await windowManager.waitUntilReadyToShow(const WindowOptions(title: 'AI资讯', titleBarStyle: TitleBarStyle.hidden, windowButtonVisibility: false), () {
+      await windowManager.waitUntilReadyToShow(WindowOptions(title: _appName(), titleBarStyle: TitleBarStyle.hidden, windowButtonVisibility: false), () {
         unawaited(showWindow());
       });
     } catch (_) {
@@ -186,17 +190,24 @@ class DesktopIntegrationService with WindowListener, TrayListener {
     }
   }
 
-  String _trayIconPath() {
+  /* 解析当前平台可用的托盘图标路径;当前仅 Windows 打包了 .ico 资产。 */
+  String? _trayIconPath() {
+    if (!Platform.isWindows) {
+      return null;
+    }
     final relative = p.join('windows', 'runner', 'resources', 'app_icon.ico');
     final bundled = p.join(File(Platform.resolvedExecutable).parent.path, 'data', 'flutter_assets', relative);
     return File(bundled).existsSync() ? bundled : p.join(Directory.current.path, relative);
   }
 
+  bool get _isChineseLocale => Platform.localeName.toLowerCase().startsWith('zh');
+
+  String _appName() => _isChineseLocale ? 'AI资讯' : 'AI News';
+
   String _label({required bool show}) {
-    final chinese = Platform.localeName.toLowerCase().startsWith('zh');
     if (show) {
-      return chinese ? '打开 AI资讯' : 'Open AI News';
+      return _isChineseLocale ? '打开 AI资讯' : 'Open AI News';
     }
-    return chinese ? '退出' : 'Quit';
+    return _isChineseLocale ? '退出' : 'Quit';
   }
 }

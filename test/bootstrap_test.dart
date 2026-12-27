@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_news/bootstrap.dart';
 import 'package:github_news/core/auth/auth_models.dart';
+import 'package:github_news/core/storage/cache_meta_dao.dart';
+import 'package:github_news/core/storage/json_snapshot_cache_dao.dart';
 import 'package:github_news/core/storage/local_database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -134,5 +136,25 @@ void main() {
     expect(attempts, 2);
     expect(find.byIcon(Icons.restart_alt_rounded), findsOneWidget);
     expect(openDataCalls, 0);
+  });
+
+  test('startup pruning preserves tech_hotspot_history alongside other user histories', () async {
+    SharedPreferences.setMockInitialValues({});
+    final db = await LocalDatabase.openInMemory();
+    final cache = JsonSnapshotCacheDao(db.executor, CacheMetaDao(db.executor));
+    final staleTime = DateTime.now().toUtc().subtract(const Duration(days: 10));
+    await cache.upsert(key: 'tech_hotspot_history:v1:agent', payload: const {'points': []}, now: staleTime);
+    await cache.upsert(key: 'repo_snapshot_history:v1:a/b', payload: const {'points': []}, now: staleTime);
+    await cache.upsert(key: 'monitor_observation:v1:a/b', payload: const {'points': []}, now: staleTime);
+    await cache.upsert(key: 'tech_hotspot:github:default:v1', payload: const {'topics': []}, now: staleTime);
+
+    final result = await initializeApplication(sharedPreferencesLoader: SharedPreferences.getInstance, databaseOpener: () async => db);
+    addTearDown(() => db.close());
+
+    expect(result.isSuccess, isTrue);
+    expect(await cache.read('tech_hotspot_history:v1:agent'), isNotNull);
+    expect(await cache.read('repo_snapshot_history:v1:a/b'), isNotNull);
+    expect(await cache.read('monitor_observation:v1:a/b'), isNotNull);
+    expect(await cache.read('tech_hotspot:github:default:v1'), isNull);
   });
 }

@@ -35,8 +35,8 @@ SOURCES = (
 # filter must accept the id clients actually see.
 _SOURCE_NAME_BY_ID = {source.id: source.name for source in SOURCES}
 # Feeds that fall back to the full article body can carry megabytes of HTML.
-# Clients show a summary, and 20 items of 32 KiB still fit the 1 MiB push cap.
-_MAX_SUMMARY_LENGTH = 32 * 1024
+# Clients show a summary, and 20 items of 32 KiB UTF-8 still fit the 1 MiB push cap.
+_MAX_SUMMARY_BYTES = 32 * 1024
 
 
 class FeedIngestor:
@@ -152,7 +152,7 @@ def _parse_node(node: ET.Element, source: FeedSource, *, atom: bool) -> NewsItem
     return NewsItem(
         id=item_id,
         title=html.unescape(title.strip()),
-        summary=summary[:_MAX_SUMMARY_LENGTH],
+        summary=_truncate_utf8(summary, _MAX_SUMMARY_BYTES),
         source=source.name,
         category=source.category,
         url=url.strip(),
@@ -190,6 +190,13 @@ def _text(node: ET.Element | None) -> str:
 
 def _clean(value: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(value))).strip()
+
+
+def _truncate_utf8(value: str, limit: int) -> str:
+    encoded = value.encode("utf-8")
+    if len(encoded) <= limit:
+        return value
+    return encoded[:limit].decode("utf-8", "ignore")
 
 
 def _parse_time(value: str) -> int:

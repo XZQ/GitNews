@@ -78,13 +78,13 @@ class MonitorAlertEventDao {
   }
 
   Future<void> _prune() async {
-    final overflow = await _db.query(_table, columns: ['id'], orderBy: 'observed_at DESC, id DESC', offset: monitorAlertEventMaxRows);
-    if (overflow.isEmpty) {
-      return;
-    }
-    final ids = [for (final row in overflow) row['id'] as String];
-    final placeholders = List.filled(ids.length, '?').join(',');
-    await _db.delete(_table, where: 'id IN ($placeholders)', whereArgs: ids);
+    // 单条 SQL 保留最新上限行,避免大批量溢出时 IN 列表超过 SQLite 变量上限。
+    await _db.rawDelete(
+      'DELETE FROM $_table WHERE id NOT IN ('
+      'SELECT id FROM $_table ORDER BY observed_at DESC, id DESC LIMIT ?'
+      ')',
+      [monitorAlertEventMaxRows],
+    );
   }
 
   Map<String, Object?> _toRow(MonitorAlertEvent event) {

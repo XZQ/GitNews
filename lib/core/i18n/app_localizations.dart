@@ -36,6 +36,12 @@ class AppLocalizations {
 
   String tr(String key) => trFor(locale.languageCode, key);
 
+  /* 按 key 取词,两侧表均无定义时返回 [fallback](供带缓存或动态 ID 的领域实体使用)。 */
+  String trOrFallback(String key, String fallback) {
+    final map = _localizedStrings[locale.languageCode] ?? stringsEnUS;
+    return map[key] ?? stringsEnUS[key] ?? fallback;
+  }
+
   /* 无 BuildContext 的出口(系统通知等)按语言码取词,回退链与 [tr] 相同。 */
   static String trFor(String languageCode, String key) {
     final map = _localizedStrings[languageCode] ?? stringsEnUS;

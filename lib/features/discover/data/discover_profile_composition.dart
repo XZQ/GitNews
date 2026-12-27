@@ -163,9 +163,8 @@ Future<DataResult<List<DiscoverProfileEntity>>> fetchProfilesPage({
   List<DiscoverProfileEntity>? searchHits;
   if (useRemote) {
     if (!force && await _isFresh(cache, key, CacheTtlConfig.discover, currentTime)) {
-      final cached = await cache.read(key);
-      if (cached != null) {
-        final cachedList = DiscoverCacheCodec.decodeProfiles(cached, kind);
+      final cachedList = await _readProfilesCache(cache, key, kind);
+      if (cachedList != null) {
         return composeProfilesWithWhitelist(profileClient: profileClient, kind: kind, page: page, searchResult: cachedList, fromCache: true, cache: cache, now: now, force: force);
       }
     }
@@ -204,9 +203,9 @@ Future<DataResult<List<DiscoverProfileEntity>>> fetchProfilesPage({
     searchResult = searchHits;
     searchFreshness = DataFreshness.live;
   } else {
-    final cached = await cache.read(key);
-    if (cached != null) {
-      searchResult = DiscoverCacheCodec.decodeProfiles(cached, kind);
+    final cachedList = await _readProfilesCache(cache, key, kind);
+    if (cachedList != null) {
+      searchResult = cachedList;
       searchFreshness = DataFreshness.staleCache;
     } else {
       searchResult = const [];
@@ -214,6 +213,21 @@ Future<DataResult<List<DiscoverProfileEntity>>> fetchProfilesPage({
     }
   }
   return composeProfilesWithWhitelist(profileClient: profileClient, kind: kind, page: page, searchResult: searchResult, searchFreshness: searchFreshness, cache: cache, now: now, force: force);
+}
+
+Future<List<DiscoverProfileEntity>?> _readProfilesCache(JsonSnapshotCacheDao cache, String key, DiscoverProfileKind kind) async {
+  try {
+    final cached = await cache.read(key);
+    return cached == null ? null : DiscoverCacheCodec.decodeProfiles(cached, kind);
+  } catch (e) {
+    AppLogger.warn('discoverProfilesCacheParse', meta: {'error': e.runtimeType.toString()});
+    try {
+      await cache.delete(key);
+    } catch (_) {
+      // 删除失败不阻断远端/白名单回退。
+    }
+    return null;
+  }
 }
 
 Future<bool> _isFresh(JsonSnapshotCacheDao cache, String key, Duration ttl, DateTime now) async {

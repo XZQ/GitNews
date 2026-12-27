@@ -11,7 +11,7 @@ import 'json_snapshot_cache_dao.dart';
 *任何「按查询走 TTL」的模块(如 AI 资讯分类列表)都用这张表记录
 *「我上次拉远端是什么时候」,从而决定要不要后台刷新。
 *payload_hash / ext1 / ext2 列沿用通用列名,实际分别存放 ETag、
-*Last-Modified 与验证失败标记;ext3 尚未使用。
+*Last-Modified 与验证失败标记;ext3 已移除。
 */
 class CacheMetaDao {
   CacheMetaDao(this._db);
@@ -79,21 +79,6 @@ class CacheMetaDao {
     }
   }
 
-  /* 
-  *读取 cache_key 对应的 ETag(存于 payload_hash 列);不存在返回 null。
-  */
-  Future<String?> readEtag(String cacheKey) async {
-    try {
-      final rows = await _db.query(_table, columns: ['payload_hash'], where: 'cache_key = ?', whereArgs: [cacheKey], limit: 1);
-      if (rows.isEmpty) {
-        return null;
-      }
-      return rows.first['payload_hash'] as String?;
-    } catch (e, st) {
-      throw AppException(kind: AppExceptionKind.cache, cause: e, stack: st, meta: {'op': 'readEtag', 'cacheKey': cacheKey});
-    }
-  }
-
   /* 读取 HTTP 条件请求的 ETag 与 Last-Modified。 */
   Future<HttpCacheValidators> readValidators(String cacheKey) async {
     try {
@@ -104,22 +89,6 @@ class CacheMetaDao {
       return HttpCacheValidators(etag: rows.first['payload_hash'] as String?, lastModified: rows.first['ext1'] as String?);
     } catch (e, st) {
       throw AppException(kind: AppExceptionKind.cache, cause: e, stack: st, meta: {'op': 'readValidators', 'cacheKey': cacheKey});
-    }
-  }
-
-  /* 
-  *写入或覆盖 cache_key 对应的 ETag(payload_hash 列),
-  *保留已存在的 last_fetched_at(若行不存在则用 0 占位)。
-  */
-  Future<void> writeEtag(String cacheKey, String etag) async {
-    try {
-      await _db.rawInsert(
-        'INSERT INTO $_table(cache_key, last_fetched_at, payload_hash) VALUES(?, 0, ?) '
-        'ON CONFLICT(cache_key) DO UPDATE SET payload_hash=excluded.payload_hash',
-        [cacheKey, etag],
-      );
-    } catch (e, st) {
-      throw AppException(kind: AppExceptionKind.cache, cause: e, stack: st, meta: {'op': 'writeEtag', 'cacheKey': cacheKey});
     }
   }
 

@@ -34,7 +34,7 @@ class TechHotspotDetailRelated extends StatelessWidget {
               dense: true,
               onTap: () => context.pushNamed('tech_hotspot_detail', pathParameters: {'id': e.id}),
               leading: Icon(Icons.whatshot_rounded, size: 20, color: techHeatColor(e.heat)),
-              title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.titleSmall),
+              title: Text(l10n.trOrFallback(e.nameKey, e.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.titleSmall),
               subtitle: Text('${e.category} · ${l10n.tr('tech_hotspot.detail.related_suffix').replaceAll('{heat}', e.heat.toString())}', style: AppTypography.labelSmall),
               trailing: Text(
                 '${formatSignedDelta(e.growth)}%',

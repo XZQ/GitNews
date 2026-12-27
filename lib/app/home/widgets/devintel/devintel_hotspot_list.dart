@@ -51,8 +51,10 @@ class _HotspotTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     final color = _heatColor(topic.heat);
+    final displayName = l10n.trOrFallback(topic.nameKey, topic.name);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -62,7 +64,7 @@ class _HotspotTile extends StatelessWidget {
           decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: const BorderRadius.all(Radius.circular(AppRadius.md))),
           alignment: Alignment.center,
           child: Text(
-            _abbr(topic.name),
+            _abbr(displayName),
             style: AppTypography.labelMedium.copyWith(fontWeight: FontWeight.w800, color: color, letterSpacing: 0.5),
           ),
         ),
@@ -76,7 +78,7 @@ class _HotspotTile extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      topic.name.toUpperCase(),
+                      displayName.toUpperCase(),
                       style: AppTypography.labelMedium.copyWith(fontWeight: FontWeight.w700, color: colors.onSurface, letterSpacing: 0.4),
                       overflow: TextOverflow.ellipsis,
                     ),

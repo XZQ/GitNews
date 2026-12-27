@@ -52,6 +52,12 @@ class TechTopic {
   final String summary;
   final MetricBasis valueBasis;
   final MetricBasis growthBasis;
+
+  // 展示名称的 i18n key;自定义/未知 id 在 UI 层回退到 [name]。
+  String get nameKey => 'tech_hotspot.topic.$id.name';
+
+  // 展示摘要的 i18n key;自定义/未知 id 在 UI 层回退到 [summary]。
+  String get summaryKey => 'tech_hotspot.topic.$id.summary';
 }
 
 /* 

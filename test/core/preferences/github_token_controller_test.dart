@@ -26,8 +26,13 @@ void main() {
       final state = container.read(githubTokenControllerProvider);
 
       expect(state.hasToken, isFalse);
-      expect(state.maskedToken, '未配置');
+      expect(state.maskedToken, isEmpty);
       expect(state.cacheScope, 'anonymous');
+    });
+
+    test('short token uses neutral mask without hardcoded locale text', () {
+      const state = GitHubTokenState(token: 'short');
+      expect(state.maskedToken, '••••••••');
     });
 
     test('should migrate token from legacy preferences', () async {

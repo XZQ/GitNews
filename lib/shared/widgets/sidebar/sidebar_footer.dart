@@ -38,7 +38,8 @@ class _SidebarProfileCardState extends ConsumerState<SidebarProfileCard> {
     final local = ref.watch(localContentControllerProvider);
     final githubConnected = local.cachedUserName?.isNotEmpty ?? false;
     final signedIn = auth.isAuthenticated;
-    final displayName = auth.identity?.displayName ?? l10n.tr('profile.user.anonymous_name');
+    final rawName = auth.identity?.displayName.trim() ?? '';
+    final displayName = rawName.isNotEmpty ? rawName : l10n.tr(signedIn ? 'profile.user.default_name' : 'profile.user.anonymous_name');
     final badge = l10n.tr(signedIn ? 'auth.account.badge' : 'profile.signed_out');
     final status = signedIn
         ? l10n.tr('auth.account.signed_in')

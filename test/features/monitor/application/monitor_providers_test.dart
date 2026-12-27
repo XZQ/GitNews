@@ -1,11 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_news/core/demo_data.dart';
+import 'package:github_news/core/demo_data_mappers.dart';
 import 'package:github_news/core/di/provider_retry_policy.dart';
 import 'package:github_news/core/domain/data_freshness.dart';
 import 'package:github_news/core/domain/repo_entity.dart';
 import 'package:github_news/features/monitor/application/monitor_alert_state_controller.dart';
 import 'package:github_news/features/monitor/application/monitor_providers.dart';
-import 'package:github_news/features/monitor/data/local_monitor_repository.dart';
 import 'package:github_news/features/monitor/domain/entities.dart';
 import 'package:github_news/features/monitor/domain/monitor_repository.dart';
 import 'package:github_news/features/monitor/domain/monitor_rule.dart';
@@ -13,6 +14,23 @@ import 'package:github_news/features/monitor/widgets/monitor_alert_list_tile.dar
 import 'package:mocktail/mocktail.dart';
 
 class _MockMonitorRepository extends Mock implements MonitorRepository {}
+
+class _SeedMonitorRepository implements MonitorRepository {
+  const _SeedMonitorRepository();
+
+  @override
+  Future<DataResult<MonitorDigest>> getDigest({bool force = false}) async {
+    final repos = [...DemoData.trending, ...DemoData.recent].map((e) => e.toEntity()).toList();
+    return DataResult(
+      freshness: DataFreshness.seed,
+      data: MonitorDigest(
+        monitoredRepos: repos,
+        alerts: const [],
+        stats: MonitorStats(monitoredCount: repos.length, unreadAlertCount: 0, triggeredTodayCount: 0, totalAlertCount: 0),
+      ),
+    );
+  }
+}
 
 class _FakeMonitorAlertEventsController extends MonitorAlertEventsController {
   _FakeMonitorAlertEventsController(this.events);
@@ -42,7 +60,7 @@ void main() {
 
   group('monitorDigestProvider', () {
     test('should expose local digest when repository returns data', () async {
-      final container = ProviderContainer(overrides: [monitorRepositoryProvider.overrideWithValue(const LocalMonitorRepository())]);
+      final container = ProviderContainer(overrides: [monitorRepositoryProvider.overrideWithValue(const _SeedMonitorRepository())]);
       addTearDown(container.dispose);
 
       final digest = await container.read(monitorDigestProvider.future);
@@ -85,7 +103,7 @@ void main() {
     });
 
     test('repoByFullName should match decoded fullName', () async {
-      final container = ProviderContainer(overrides: [monitorRepositoryProvider.overrideWithValue(const LocalMonitorRepository())]);
+      final container = ProviderContainer(overrides: [monitorRepositoryProvider.overrideWithValue(const _SeedMonitorRepository())]);
       addTearDown(container.dispose);
 
       final digest = await container.read(monitorDigestProvider.future);

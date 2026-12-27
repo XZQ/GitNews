@@ -32,6 +32,6 @@ void main() {
 
     // 两条历史长度不同时,按最短长度取各自最后两个观测点再求平均。
     expect(trend.map((point) => point.value).toList(), [25, 35]);
-    expect(trend.map((point) => point.label).toList(), ['起点', '今日']);
+    expect(trend.map((point) => point.label).toList(), ['start', 'today']);
   });
 }

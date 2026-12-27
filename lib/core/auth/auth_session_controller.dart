@@ -96,6 +96,9 @@ class AuthSessionController extends Notifier<AuthSessionState> {
     state = _next(operation: AuthOperation.sendingCode, clearFailure: true);
     try {
       await _repository.sendEmailOtp(email);
+      if (_disposed || !ref.mounted) {
+        return;
+      }
       state = AuthSessionState(
         capabilities: state.capabilities,
         identity: state.identity,
@@ -104,6 +107,9 @@ class AuthSessionController extends Notifier<AuthSessionState> {
         resendAvailableAt: DateTime.now().add(const Duration(seconds: 60)),
       );
     } on AppAuthFailure catch (failure) {
+      if (_disposed || !ref.mounted) {
+        return;
+      }
       state = _next(operation: AuthOperation.idle, failure: failure.kind, clearFailure: false);
     }
   }
@@ -119,8 +125,14 @@ class AuthSessionController extends Notifier<AuthSessionState> {
     state = _next(operation: AuthOperation.verifyingCode, clearFailure: true);
     try {
       final identity = await _repository.verifyEmailOtp(email: email, token: token);
+      if (_disposed || !ref.mounted) {
+        return;
+      }
       state = AuthSessionState(capabilities: state.capabilities, identity: identity);
     } on AppAuthFailure catch (failure) {
+      if (_disposed || !ref.mounted) {
+        return;
+      }
       state = _next(operation: AuthOperation.codeSent, failure: failure.kind, clearFailure: false);
     }
   }
@@ -130,8 +142,14 @@ class AuthSessionController extends Notifier<AuthSessionState> {
     state = _next(operation: AuthOperation.openingProvider, clearFailure: true);
     try {
       await _repository.signInWithProvider(provider);
+      if (_disposed || !ref.mounted) {
+        return;
+      }
       state = _next(operation: AuthOperation.idle, clearFailure: true);
     } on AppAuthFailure catch (failure) {
+      if (_disposed || !ref.mounted) {
+        return;
+      }
       state = _next(operation: AuthOperation.idle, failure: failure.kind, clearFailure: false);
     }
   }
@@ -141,8 +159,14 @@ class AuthSessionController extends Notifier<AuthSessionState> {
     state = _next(operation: AuthOperation.signingOut, clearFailure: true);
     try {
       await _repository.signOut();
+      if (_disposed || !ref.mounted) {
+        return;
+      }
       state = AuthSessionState(capabilities: state.capabilities);
     } on AppAuthFailure catch (failure) {
+      if (_disposed || !ref.mounted) {
+        return;
+      }
       state = _next(operation: AuthOperation.idle, failure: failure.kind, clearFailure: false);
     }
   }

@@ -74,9 +74,13 @@ class AiNewsBackgroundRefresher {
         validated: validatedAt != null && _successfullyChecked(result),
       );
       // 聚合结果按「保守取严」会被单个 RSS 源的失败整体否决,但指纹对应的是主源
-      // 精选流:检查点只看主源本轮是否验证成功。主源刚被强制回源,这里不带 force
-      // 再读一次只会命中新鲜缓存,不产生额外请求。
-      if (!_successfullyChecked(result) && !await _validatedRecently(primaryRepository.fetchItems(), now: now)) {
+      // 精选流:优先直接读取聚合结果附带的 primaryValidated,避免主源刚失败又
+      // 发一次重复远端请求;直连仓库/测试未附带该标记时再回退读取主源缓存。
+      final primaryConfirmed = switch (result.data.primaryValidated) {
+        final bool confirmed => confirmed,
+        null => _successfullyChecked(result) || await _validatedRecently(primaryRepository.fetchItems(), now: now),
+      };
+      if (!primaryConfirmed) {
         return;
       }
       final previous = preferences.getStringList(_seenPreferenceKey) ?? const <String>[];

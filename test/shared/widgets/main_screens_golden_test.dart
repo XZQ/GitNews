@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:github_news/core/i18n/app_localizations.dart';
 import 'package:github_news/core/theme/app_spacing.dart';
 import 'package:github_news/shared/widgets/app_card.dart';
-import 'package:github_news/shared/widgets/metric_card.dart';
+import 'package:github_news/shared/widgets/bordered_row.dart';
 import 'package:github_news/shared/widgets/page_header.dart';
 import 'package:github_news/shared/widgets/section_header.dart';
 import 'package:github_news/shared/widgets/skeleton.dart';
@@ -15,9 +15,9 @@ import 'package:github_news/shared/widgets/skeleton.dart';
 /*
 *主屏视觉 golden 对照。
 *- 5 个一级页的 [PageHeader] 单独锁定,覆盖标题/副标题/图标/搜索框/状态胶囊/动作按钮组合。
-*- 额外的「主屏完整 chrome」组合锁定:PageHeader + SectionHeader + MetricCard 行 +
+*- 额外的「主屏完整 chrome」组合锁定:PageHeader + SectionHeader + BorderedRow +
   AppCard 列表 + Skeleton 加载态,模拟桌面端 B/C 区域的真实视觉结构。
-*修改 [PageHeader] / 共享卡片 / MetricCard / AppCard 时,
+*修改 [PageHeader] / 共享卡片 / BorderedRow / AppCard 时,
 *跑 `flutter test --update-goldens` 重新生成基线。
 */
 void main() {
@@ -118,14 +118,23 @@ void main() {
                       children: [
                         SectionHeader(title: l10n.tr('trending.page.repos'), subtitle: l10n.tr('trending.list.subtitle.short')),
                         const SizedBox(height: AppSpacing.md),
-                        const Row(
+                        const BorderedRow(
                           children: [
-                            Expanded(
-                              child: MetricCard(icon: Icons.star_rounded, title: 'Star 增长', value: '1.2k'),
+                            Row(
+                              children: [
+                                Icon(Icons.star_rounded, size: 16),
+                                SizedBox(width: AppSpacing.sm),
+                                Expanded(child: Text('Star 增长')),
+                                Text('1.2k'),
+                              ],
                             ),
-                            SizedBox(width: AppSpacing.md),
-                            Expanded(
-                              child: MetricCard(icon: Icons.fork_right, title: 'Fork', value: '180'),
+                            Row(
+                              children: [
+                                Icon(Icons.fork_right, size: 16),
+                                SizedBox(width: AppSpacing.sm),
+                                Expanded(child: Text('Fork')),
+                                Text('180'),
+                              ],
                             ),
                           ],
                         ),

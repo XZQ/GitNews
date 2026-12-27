@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/errors/app_exception.dart';
 import '../../../core/github/github_api_support.dart';
 import '../../../core/storage/json_snapshot_cache_dao.dart';
@@ -20,6 +22,9 @@ class MonitorObservationDao {
 
   final JsonSnapshotCacheDao _cache;
 
+  // 同仓库的 record 串行执行,避免并发读-改-写互相覆盖观测点。
+  final Map<String, Future<void>> _recordLocks = {};
+
   Future<ObservationReadResult> readWithStatus(String repoFullName) async {
     final key = _cacheKey(repoFullName);
     try {
@@ -27,14 +32,32 @@ class MonitorObservationDao {
       if (payload == null) {
         return const ObservationReadResult(points: [], corrupted: false);
       }
-      final points = GitHubJson.list(payload['points']).map(_fromJson).toList(growable: false)..sort((a, b) => a.observedAt.compareTo(b.observedAt));
-      return ObservationReadResult(points: points, corrupted: false);
+      final raw = payload['points'];
+      if (raw is! List<Object?>) {
+        await _discardCorrupt(key);
+        return const ObservationReadResult(points: [], corrupted: false);
+      }
+      final points = <MonitorObservation>[];
+      for (final item in raw) {
+        try {
+          points.add(_fromJson(item));
+        } on FormatException {
+          AppLogger.warn('monitorObservation.badPoint', meta: {'op': 'decode'});
+        } on TypeError {
+          AppLogger.warn('monitorObservation.badPoint', meta: {'op': 'decode'});
+        }
+      }
+      points.sort((a, b) => a.observedAt.compareTo(b.observedAt));
+      return ObservationReadResult(points: List.unmodifiable(points), corrupted: false);
     } on FormatException catch (_) {
       // payload 自身损坏且不可恢复:清除后允许重新积累观测。
       await _discardCorrupt(key);
       return const ObservationReadResult(points: [], corrupted: false);
+    } on TypeError catch (_) {
+      await _discardCorrupt(key);
+      return const ObservationReadResult(points: [], corrupted: false);
     } on AppException catch (e) {
-      if (e.cause is FormatException) {
+      if (e.cause is FormatException || e.cause is TypeError) {
         await _discardCorrupt(key);
         return const ObservationReadResult(points: [], corrupted: false);
       }
@@ -58,7 +81,23 @@ class MonitorObservationDao {
     return (await readWithStatus(repoFullName)).points;
   }
 
-  Future<void> record(MonitorObservation observation) async {
+  Future<void> record(MonitorObservation observation) {
+    final key = _cacheKey(observation.repoFullName);
+    final previous = _recordLocks[key] ?? Future<void>.value();
+    final next = previous.then((_) => _record(observation));
+    final settled = next.catchError((Object _) {});
+    _recordLocks[key] = settled;
+    unawaited(
+      settled.whenComplete(() {
+        if (identical(_recordLocks[key], settled)) {
+          _recordLocks.remove(key);
+        }
+      }),
+    );
+    return next;
+  }
+
+  Future<void> _record(MonitorObservation observation) async {
     final status = await readWithStatus(observation.repoFullName);
     if (status.corrupted) {
       // 读取失败时保留原 payload,下轮重试;绝不能用空历史覆盖写回。

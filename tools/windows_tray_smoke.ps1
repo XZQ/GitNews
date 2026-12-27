@@ -10,8 +10,9 @@ if (-not (Test-Path -LiteralPath $exe)) {
   throw "Release executable not found: $exe"
 }
 
-$process = Start-Process -FilePath $exe -WorkingDirectory $resolvedRelease -WindowStyle Hidden -PassThru
+$process = $null
 try {
+  $process = Start-Process -FilePath $exe -WorkingDirectory $resolvedRelease -WindowStyle Hidden -PassThru
   $deadline = [DateTime]::UtcNow.AddSeconds($StartupTimeoutSeconds)
   do {
     Start-Sleep -Milliseconds 250
@@ -41,9 +42,12 @@ try {
   Write-Output "Tray smoke test passed. ProcessId=$($process.Id) remained alive with its window hidden after close."
 }
 finally {
-  if (-not $process.HasExited) {
-    # The process may exit between the check and the kill; tolerate that so a
-    # finally-block error does not mask the test result.
-    Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+  if ($null -ne $process) {
+    if (-not $process.HasExited) {
+      # The process may exit between the check and the kill; tolerate that so a
+      # finally-block error does not mask the test result.
+      Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+    }
+    $process.Dispose()
   }
 }

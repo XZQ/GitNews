@@ -161,7 +161,13 @@ class PushService:
                 """,
                 (workspace_id, status, limit),
             ).fetchall()
-        return [{**dict(row), "payload": parse_json(row["payload_json"])} for row in rows]
+        return [
+            {
+                **{key: value for key, value in dict(row).items() if key != "payload_json"},
+                "payload": parse_json(row["payload_json"]),
+            }
+            for row in rows
+        ]
 
     def acknowledge(self, workspace_id: str, event_id: str) -> bool:
         with self.database.connection() as connection:

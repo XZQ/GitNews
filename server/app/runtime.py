@@ -5,6 +5,7 @@ import logging
 import time
 import uuid
 
+from .ai_enrichment_quota import prune_enrichment_usage
 from .config import Settings
 from .db import Database
 from .feeds import FeedIngestor
@@ -138,6 +139,7 @@ class Scheduler:
         while True:
             try:
                 await self.ingestion.run_feeds()
+                prune_enrichment_usage(self.ingestion.database)
             except Exception:  # one bad run must not kill the schedule
                 logger.exception("scheduled feed ingestion failed")
             await asyncio.sleep(self.settings.ingest_interval_seconds)

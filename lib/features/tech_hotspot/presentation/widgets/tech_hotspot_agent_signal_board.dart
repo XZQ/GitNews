@@ -14,6 +14,9 @@ import '../../domain/tech_hotspot_models.dart';
 class TechHotspotAgentSignalBoard extends StatelessWidget {
   const TechHotspotAgentSignalBoard({required this.topics, this.compact = false, super.key});
 
+  // 按稳定主题 ID 筛选重点工程信号,不依赖中文名称子串匹配。
+  static const Set<String> _highlightedTopicIds = {'github-ai-coding', 'github-local-llm', 't-004', 't-007'};
+
   final List<TechTopic> topics;
   final bool compact;
 
@@ -22,7 +25,7 @@ class TechHotspotAgentSignalBoard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     final formFactor = Breakpoints.of(context);
-    final signals = topics.where((topic) => topic.category == 'Agent' || topic.name.contains('AI Coding') || topic.name.contains('本地推理')).take(3).toList(growable: false);
+    final signals = topics.where((topic) => topic.category == 'Agent' || _highlightedTopicIds.contains(topic.id)).take(3).toList(growable: false);
 
     return AppCard(
       child: Column(
@@ -83,6 +86,7 @@ class _AgentSignalItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     final isLight = Theme.of(context).brightness == Brightness.light;
     final accent = switch (rank) {
@@ -124,7 +128,7 @@ class _AgentSignalItem extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        topic.name,
+                        l10n.trOrFallback(topic.nameKey, topic.name),
                         style: AppTypography.titleSmall.copyWith(color: colors.onSurface, fontWeight: FontWeight.w700),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -143,7 +147,7 @@ class _AgentSignalItem extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  topic.summary,
+                  l10n.trOrFallback(topic.summaryKey, topic.summary),
                   style: AppTypography.bodySmall.copyWith(color: colors.onSurfaceVariant, height: 1.45),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,

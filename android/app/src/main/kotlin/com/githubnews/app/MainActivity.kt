@@ -1,4 +1,4 @@
-package com.github_news.app
+package com.githubnews.app
 
 import io.flutter.embedding.android.FlutterActivity
 

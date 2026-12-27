@@ -19,7 +19,7 @@ fun releaseSigningProperty(name: String): String {
 }
 
 android {
-    namespace = "com.github_news.app"
+    namespace = "com.githubnews.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -29,7 +29,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.github_news.app"
+        applicationId = "com.githubnews.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

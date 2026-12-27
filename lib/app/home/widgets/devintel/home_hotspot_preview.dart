@@ -35,7 +35,7 @@ class HomeHotspotPreview extends ConsumerWidget {
       tileBuilder: (context, item, index) => PreviewRow(
         rank: '${index + 1}',
         rankColor: _heatColor(item.heat),
-        title: item.name,
+        title: l10n.trOrFallback(item.nameKey, item.name),
         subtitle: '${item.category} · ${item.relatedRepos} ${l10n.tr('home.section.hotspot.meta_suffix')}',
         meta: '${formatSignedDelta(item.growth)}%',
         onTap: () => context.goNamed('home_tech_hotspot_detail', pathParameters: {'id': item.id}),

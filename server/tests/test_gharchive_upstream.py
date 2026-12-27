@@ -5,6 +5,7 @@ import threading
 import httpx
 import pytest
 
+from app import gharchive_service as gharchive_module
 from app.gharchive_hour import NORMALIZED_HOUR_SQL
 from conftest import mock_async_client
 
@@ -52,6 +53,31 @@ async def test_unreachable_upstream_is_502(client, auth_headers, monkeypatch):
     response = client.post("/v1/gharchive/ingest", headers=auth_headers, json={"hour": "2026-10-12-01"})
     assert response.status_code == 502
     assert response.json()["detail"] == "GH Archive is unreachable"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b"not-a-gzip-stream",
+        gzip.compress(b"{not-valid-json\n"),
+    ],
+)
+async def test_corrupt_upstream_archive_is_502(client, auth_headers, monkeypatch, body):
+    mock_async_client(monkeypatch, lambda request: httpx.Response(200, content=body))
+    response = client.post("/v1/gharchive/ingest", headers=auth_headers, json={"hour": "2026-10-12-01"})
+    assert response.status_code == 502
+    assert "invalid archive" in response.json()["detail"]
+
+
+async def test_newline_free_oversized_gzip_aborts_before_buffering_whole_stream(
+    client, auth_headers, monkeypatch
+):
+    monkeypatch.setattr(gharchive_module, "_MAX_DECOMPRESSED_BYTES", 1024)
+    monkeypatch.setattr(gharchive_module, "_DECOMPRESS_CHUNK_BYTES", 256)
+    payload = gzip.compress(b"x" * 4096)
+    mock_async_client(monkeypatch, lambda request: httpx.Response(200, content=payload))
+    response = client.post("/v1/gharchive/ingest", headers=auth_headers, json={"hour": "2026-10-12-01"})
+    assert response.status_code == 413
 
 
 def test_trend_window_uses_the_normalized_hour_index(client):

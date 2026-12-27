@@ -38,9 +38,12 @@ class CachedTrendingDataSource implements TrendingDataSource, FreshnessTrendingD
       return existing;
     }
     // 块体返回 void:表达式体会把移除的 Future 返回给 whenComplete 等待,
-    // 形成「等自己完成」的死锁。
-    final future = _fetch(query, force: force).whenComplete(() {
-      _inFlight.remove(key);
+    // 形成「等自己完成」的死锁。按实例比对,防止旧请求完成时误删新 force 请求。
+    late final Future<DataResult<TrendingDigest>> future;
+    future = _fetch(query, force: force).whenComplete(() {
+      if (identical(_inFlight[key], future)) {
+        _inFlight.remove(key);
+      }
     });
     _inFlight[key] = future;
     return future;

@@ -21,9 +21,9 @@ Future<bool> openContentLink({required BuildContext context, required WidgetRef 
     if (!context.mounted) {
       return false;
     }
-    final location = Uri(path: '/webview', queryParameters: {'url': uri.toString(), if (title != null && title.isNotEmpty) 'title': title});
-    // push 的 Future 在页面 pop 时才完成;导航发起即视为打开成功。
-    unawaited(context.push(location.toString()));
+    final queryParameters = {'url': uri.toString(), if (title != null && title.isNotEmpty) 'title': title};
+    // pushNamed 的 Future 在页面 pop 时才完成;导航发起即视为打开成功。
+    unawaited(context.pushNamed('webview', queryParameters: queryParameters));
     return true;
   }
   return launchUrl(uri, mode: LaunchMode.externalApplication);
