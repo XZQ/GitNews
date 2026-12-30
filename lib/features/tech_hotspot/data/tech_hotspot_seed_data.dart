@@ -38,14 +38,15 @@ class TechHotspotSeedData {
     TechTopic(id: 't-008', name: 'AI Infra', category: 'Infra', heat: 71, growth: 10.6, mentions: 2940, relatedRepos: 78, summary: '推理网关、模型路由、成本观测和评测流水线成为团队接入多模型后的新基础设施。'),
   ];
 
+  /* label 用稳定语义标记,展示层按 locale 取词;旧缓存里的中文标签仍可识别。 */
   static const List<TechHeatPoint> heatTrend = [
-    TechHeatPoint(label: '周一', value: 62),
-    TechHeatPoint(label: '周二', value: 70),
-    TechHeatPoint(label: '周三', value: 68),
-    TechHeatPoint(label: '周四', value: 78),
-    TechHeatPoint(label: '周五', value: 86),
-    TechHeatPoint(label: '周六', value: 80),
-    TechHeatPoint(label: '周日', value: 92),
+    TechHeatPoint(label: 'mon', value: 62),
+    TechHeatPoint(label: 'tue', value: 70),
+    TechHeatPoint(label: 'wed', value: 68),
+    TechHeatPoint(label: 'thu', value: 78),
+    TechHeatPoint(label: 'fri', value: 86),
+    TechHeatPoint(label: 'sat', value: 80),
+    TechHeatPoint(label: 'sun', value: 92),
   ];
 
   static const List<String> hotTags = [

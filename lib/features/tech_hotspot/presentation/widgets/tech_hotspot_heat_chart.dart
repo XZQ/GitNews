@@ -102,11 +102,31 @@ class TechHotspotHeatChart extends StatelessWidget {
     );
   }
 
+  /* 星期横轴的稳定语义标记,以及旧缓存里中文标签的等价映射。 */
+  static const Map<String, String> _weekdayKeys = {
+    'mon': 'mon',
+    'tue': 'tue',
+    'wed': 'wed',
+    'thu': 'thu',
+    'fri': 'fri',
+    'sat': 'sat',
+    'sun': 'sun',
+    '周一': 'mon',
+    '周二': 'tue',
+    '周三': 'wed',
+    '周四': 'thu',
+    '周五': 'fri',
+    '周六': 'sat',
+    '周日': 'sun',
+  };
+
   /* 兼容新语义标记与旧缓存中的中文标签。 */
   static String _localizedLabel(String raw, AppLocalizations l10n) {
+    final weekday = _weekdayKeys[raw];
     return switch (raw) {
       'start' || '起点' => l10n.tr('tech_hotspot.heat_chart.start'),
       'today' || '今日' => l10n.tr('tech_hotspot.heat_chart.today'),
+      _ when weekday != null => l10n.tr('tech_hotspot.heat_chart.weekday.$weekday'),
       _ => raw,
     };
   }

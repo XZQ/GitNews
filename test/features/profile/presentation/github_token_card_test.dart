@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:github_news/core/di/providers.dart';
 import 'package:github_news/core/i18n/app_localizations.dart';
 import 'package:github_news/core/preferences/github_token_controller.dart';
+import 'package:github_news/core/shared/local_content_controller.dart';
 import 'package:github_news/features/profile/presentation/widgets/github_token_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -49,6 +50,27 @@ void main() {
     expect(find.text('GitHub Token cleared'), findsNothing);
     expect(container.read(githubTokenControllerProvider).token, 'saved-token');
     expect(secure.values[_tokenKey], 'saved-token');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('clearing the token also clears the cached GitHub identity', (tester) async {
+    final secure = ControlledSecureStorage({_tokenKey: 'saved-token'});
+    final container = await _pump(tester, secure);
+    await container.read(localContentControllerProvider.notifier).setCachedUser(name: 'octocat', avatarUrl: 'https://example.com/avatar.png');
+    expect(container.read(localContentControllerProvider).cachedUserName, 'octocat');
+    expect(container.read(sharedPreferencesProvider).getString('local_content_cached_user_name'), 'octocat');
+
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('GitHub Token cleared'), findsOneWidget);
+    expect(container.read(githubTokenControllerProvider).token, isNull);
+    final local = container.read(localContentControllerProvider);
+    expect(local.cachedUserName, isNull);
+    expect(local.cachedAvatarUrl, isNull);
+    final preferences = container.read(sharedPreferencesProvider);
+    expect(preferences.getString('local_content_cached_user_name'), isNull);
+    expect(preferences.getString('local_content_cached_user_avatar'), isNull);
     expect(tester.takeException(), isNull);
   });
 

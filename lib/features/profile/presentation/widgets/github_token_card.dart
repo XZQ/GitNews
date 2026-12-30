@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/i18n/app_localizations.dart';
 import '../../../../core/preferences/github_token_controller.dart';
+import '../../../../core/shared/local_content_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -97,6 +98,8 @@ class _GitHubTokenCardState extends ConsumerState<GitHubTokenCard> {
   Future<void> _clear() async {
     try {
       await ref.read(githubTokenControllerProvider.notifier).clear();
+      // 清除凭据后同步清掉设备流登录缓存的 GitHub 身份,避免界面仍显示「已连接」。
+      await ref.read(localContentControllerProvider.notifier).clearCachedUser();
     } catch (_) {
       _showPersistenceFailure();
       return;

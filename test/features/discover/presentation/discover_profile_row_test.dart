@@ -44,5 +44,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('—'), findsNothing);
+    // 中文界面不得回落到英文展示短语。
+    expect(find.textContaining('关注者'), findsOneWidget);
+    expect(find.textContaining('个仓库'), findsOneWidget);
+    expect(find.textContaining('followers'), findsNothing);
+    expect(find.textContaining('repos'), findsNothing);
   });
 }

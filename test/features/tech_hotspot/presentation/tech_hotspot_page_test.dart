@@ -80,6 +80,27 @@ void main() {
     expect(find.text('# rust'), findsOneWidget);
   });
 
+  testWidgets('heat chart localizes weekday markers and legacy Chinese labels', (tester) async {
+    final digest = TechHotspotDigest(
+      languages: _stubDigest.languages,
+      topics: _stubDigest.topics,
+      heatTrend: const [
+        TechHeatPoint(label: 'mon', value: 62),
+        TechHeatPoint(label: '周一', value: 70),
+        TechHeatPoint(label: '周日', value: 92),
+      ],
+      hotTags: _stubDigest.hotTags,
+    );
+    await tester.pumpWidget(_harness(_StubRepo(digest)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mon'), findsNWidgets(2));
+    expect(find.text('Sun'), findsOneWidget);
+    expect(find.text('周一'), findsNothing);
+    expect(find.text('周日'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('renders ErrorView on repository failure', (tester) async {
     final repo = _StubRepo(null, shouldThrow: true);
     await tester.pumpWidget(_harness(repo));
