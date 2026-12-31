@@ -114,7 +114,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('EN · 英文原文'), findsOneWidget);
-    expect(find.text('中 · 中文翻译'), findsOneWidget);
+    expect(find.text('ZH · 中文翻译'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -127,13 +127,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('EN · 英文原文'), findsOneWidget);
-    expect(find.text('中 · 中文翻译'), findsOneWidget);
+    expect(find.text('ZH · 中文翻译'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('ai-news-language-chinese')));
     await tester.pumpAndSettle();
 
     expect(find.text('EN · 英文原文'), findsNothing);
-    expect(find.text('中 · 中文翻译'), findsNothing);
+    expect(find.text('ZH · 中文翻译'), findsNothing);
     expect(find.descendant(of: find.byType(AiNewsDetailLanguageSwitcher), matching: find.textContaining('一个面向编程 AI 智能体')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

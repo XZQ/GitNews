@@ -76,7 +76,7 @@ The AI enrichment proxy adds `AI_ENRICHMENT_AGNES_API_KEY`, `SUPABASE_URL`, `SUP
 - `/v1/push/*`: subscriptions, durable events, gateway outbox, acknowledgement.
 - `POST /v1/gharchive/ingest`, `GET /v1/gharchive/trends`: real GH Archive hourly files and aggregated activity.
 
-The built-in scheduler runs feed ingestion and webhook dispatch. Run one scheduler-enabled replica; additional API replicas should set `GITHUB_NEWS_SCHEDULER_ENABLED=false` to avoid duplicate jobs. FCM/APNs/WNS entries intentionally remain in the outbox until a credentialed delivery gateway reads and acknowledges them—provider credentials are never fabricated or committed.
+The built-in scheduler runs feed ingestion and webhook dispatch. Run one scheduler-enabled replica; additional API replicas should set `GITHUB_NEWS_SCHEDULER_ENABLED=false` to avoid duplicate jobs. FCM/APNs/WNS entries stay in the outbox until a credentialed delivery gateway reads and acknowledges them; rows no gateway has acknowledged are pruned after 30 days so the outbox cannot grow without bound—provider credentials are never fabricated or committed.
 
 ## Sync and durable writes
 

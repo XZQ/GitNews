@@ -25,6 +25,8 @@
 
 ### Changed
 
+- 全项目复查第七轮·整改(2026-12-31):资讯详情中文正文段的语种标记由硬编码「中」改为与英文段对称的 `ZH`,英文界面不再残留中文字符(同步 3 处测试断言);`server/README.md` 的调度段补上网关 outbox 行 30 天清理,消除与代码及同文件 outbox 段的矛盾;README 的依赖解析命令补 `--enforce-lockfile`,与 CI/RUN/CONTRIBUTING 一致;CONTRIBUTING 搭建步骤的 macOS 编号由重复的「3」改为「4」。
+
 - 全项目复查第六轮·整改(2026-12-29):清除 GitHub Token 时同步调用 `clearCachedUser()`(此前只写不读,清凭据后侧栏与「我的」页仍显示「已连接」);中文 i18n 表 `discover.profile.followers`/`discover.profile.repos` 由英文短语改为中文文案;AI 雷达种子热度曲线 label 由中文星期改为稳定语义标记,新增 zh/en 各 7 个星期键并由展示层兼容旧缓存中文标签;补 2 条回归测试并强化 1 处中文文案断言。
 - 全项目复查第五轮(2026-12-27):补齐英文界面多处硬编码中文回退(`GitHubTokenState.maskedToken` 改用中性掩码、AI 雷达主题/摘要与热度图横轴接入 i18n、雷达信号板改按稳定 ID 筛选、账号默认昵称由 UI 层按 locale 兜底、桌面托盘/窗口名按系统语言切换并限定 Windows 托盘图标路径);Android 包名与 `applicationId` 由 `com.github_news.app` 统一为 `com.githubnews.app`;`openContentLink` 改走命名路由 `webview`;`RUN.md` 移除不可编译的 Web 调试命令并注明边界;`cache_meta.ext2` DDL 类型由 `INTEGER` 对齐为 `TEXT`;`MonitorObservationDao` 补齐按仓库串行锁与单坏点自愈;`DeviceFlowStatus.polling` 真正接入轮询状态;服务端 `outbox()` 不再重复返回 `payload_json`,AI 额度清理同步并入定时调度。
 - 全项目复查第四轮(2026-12-24):导航统一走命名路由——34 个路由名此前有 19 个从未被使用,`SecondaryPageScaffold.fallbackPath`、全局搜索路由表、发现页详情跳转、桌面走查快捷键与各处 `context.go('/…')` 全部改为路由名,不再拼接路径字符串;iOS/macOS 的 bundle id 由模板默认值 `com.example.githubNews` 改为 `com.githubnews.app`(macOS 版权行同步);`win32` 由传递依赖转为直接依赖。

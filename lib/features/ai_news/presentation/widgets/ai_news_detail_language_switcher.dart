@@ -93,7 +93,7 @@ class _AiNewsDetailLanguageSwitcherState extends State<AiNewsDetailLanguageSwitc
         if (showChinese) ...[
           const SizedBox(height: AppSpacing.lg),
           if (isComparison) ...[
-            Text('中 · ${l10n.tr('ai_news.detail.translation')}', style: AppTypography.reading(AppTypography.labelMicro).copyWith(color: aiNewsDetailMutedColor(context))),
+            Text('ZH · ${l10n.tr('ai_news.detail.translation')}', style: AppTypography.reading(AppTypography.labelMicro).copyWith(color: aiNewsDetailMutedColor(context))),
             const SizedBox(height: AppSpacing.sm),
           ],
           Text(widget.chineseTranslation ?? l10n.tr('ai_news.detail.translation_unavailable'), style: bodyStyle),

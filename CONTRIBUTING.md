@@ -34,7 +34,7 @@ flutter pub get --enforce-lockfile
 # 3. 运行（Windows）
 flutter run -d windows
 
-# 3. 运行（macOS）
+# 4. 运行（macOS）
 flutter run -d macos
 ```
 

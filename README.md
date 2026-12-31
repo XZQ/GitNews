@@ -77,7 +77,7 @@
 ## 运行与验证
 
 ```bash
-flutter pub get
+flutter pub get --enforce-lockfile
 flutter run -d windows
 ```
 
